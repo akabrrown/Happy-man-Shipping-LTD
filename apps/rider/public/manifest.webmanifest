@@ -1,0 +1,15 @@
+{
+  "name": "Happy Men Shipping Rider",
+  "short_name": "HMS Rider",
+  "start_url": "/today",
+  "display": "standalone",
+  "background_color": "#FAF7F0",
+  "theme_color": "#061538",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

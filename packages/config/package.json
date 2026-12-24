@@ -1,0 +1,9 @@
+{
+  "name": "@hms/config",
+  "version": "1.0.0",
+  "private": true,
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./tsconfig.nextjs.json": "./tsconfig.nextjs.json"
+  }
+}

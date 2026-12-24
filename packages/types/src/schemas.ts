@@ -1,0 +1,153 @@
+import { z } from "zod";
+import {
+  CollectionMethodSchema,
+  CurrencyCodeSchema,
+  DeliveryMethodSchema,
+  FreightModeSchema,
+  PackageCategorySchema,
+  PaymentMethodSchema,
+  ShipmentStatusSchema,
+} from "./enums";
+import { isValidTrackingNo } from "./tracking";
+
+const UK_OR_GH_PHONE_REGEX = /^(\+44\d{9,10}|0\d{9,10}|\+233\d{9})$/;
+
+export const PhoneSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[\s()-]/g, ""))
+  .refine((v) => UK_OR_GH_PHONE_REGEX.test(v), {
+    message: "Enter a valid UK (+44 / 07...) or Ghana (+233 / 0...) phone number",
+  });
+
+export const TrackingNoSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.toUpperCase())
+  .refine((v) => isValidTrackingNo(v), {
+    message: "Enter a valid tracking number (for example HMS-7K3QX9PD2)",
+  });
+
+export const CreateQuoteSchema = z.object({
+  contactName: z.string().trim().min(2, "Enter your full name").max(120),
+  contactPhone: PhoneSchema,
+  contactEmail: z.string().trim().email("Enter a valid email address").optional().or(z.literal("")),
+  originCity: z.string().trim().min(2, "Enter UK origin town or city").max(100),
+  destinationCity: z.string().trim().min(2, "Enter Ghana destination town or city").max(100),
+  destinationRegion: z.string().trim().max(100).optional(),
+  freightMode: FreightModeSchema.default("undecided"),
+  itemDescription: z.string().trim().min(5, "Describe the items you are sending").max(2000),
+  quantity: z.coerce.number().int().positive().max(10000).optional(),
+  estWeightKg: z.coerce.number().positive().max(50000).optional(),
+  estDimensions: z.string().trim().max(120).optional(),
+  notes: z.string().trim().max(2000).optional(),
+  termsAccepted: z.literal(true, {
+    errorMap: () => ({ message: "You must accept the shipping terms before submitting" }),
+  }),
+  whatsappOptIn: z.boolean().default(false),
+  smsOptIn: z.boolean().default(false),
+  turnstileToken: z.string().optional(),
+  honeypot: z.string().max(0).optional(),
+});
+export type CreateQuoteInput = z.infer<typeof CreateQuoteSchema>;
+
+export const PriceQuoteSchema = z.object({
+  priceMinor: z.number().int().nonnegative(),
+  currency: CurrencyCodeSchema,
+  priceNote: z.string().trim().max(1000).optional(),
+  expiresAt: z.string().datetime(),
+  followUpAt: z.string().datetime().optional(),
+});
+
+export const InventoryItemInputSchema = z.object({
+  description: z.string().trim().min(2).max(200),
+  quantity: z.coerce.number().positive().max(10000),
+  unitValueMinor: z.coerce.number().int().nonnegative().optional(),
+  currency: CurrencyCodeSchema.optional(),
+  condition: z.enum(["new", "used"]).optional(),
+});
+
+export const CreateBookingSchema = z.object({
+  quoteId: z.string().uuid().optional(),
+  senderName: z.string().trim().min(2).max(120),
+  senderPhone: PhoneSchema,
+  senderEmail: z.string().trim().email().optional().or(z.literal("")),
+  pickupAddress: z
+    .object({
+      line1: z.string().trim().min(3).max(200),
+      line2: z.string().trim().max(200).optional(),
+      city: z.string().trim().min(2).max(100),
+      postcode: z.string().trim().min(3).max(20),
+    })
+    .optional(),
+  recipientName: z.string().trim().min(2).max(120),
+  recipientPhone: PhoneSchema,
+  recipientWhatsapp: PhoneSchema.optional(),
+  recipientAddressLine: z.string().trim().min(3).max(250),
+  recipientCity: z.string().trim().min(2).max(100),
+  recipientRegion: z.string().trim().max(100).optional(),
+  recipientLandmark: z.string().trim().max(200).optional(),
+  recipientDigitalAddress: z.string().trim().max(40).optional(),
+  collectionMethod: CollectionMethodSchema,
+  deliveryMethod: DeliveryMethodSchema.default("home_delivery"),
+  freightMode: FreightModeSchema.default("undecided"),
+  packageDescription: z.string().trim().min(3).max(1000),
+  packageCategory: PackageCategorySchema.default("clothing_personal"),
+  inventoryItems: z.array(InventoryItemInputSchema).min(1, "Add at least one item to the shipper's inventory"),
+  termsAccepted: z.literal(true, {
+    errorMap: () => ({ message: "You must accept the shipping terms" }),
+  }),
+  whatsappOptIn: z.boolean().default(false),
+  smsOptIn: z.boolean().default(false),
+});
+export type CreateBookingInput = z.infer<typeof CreateBookingSchema>;
+
+export const StatusTransitionInputSchema = z.object({
+  to: ShipmentStatusSchema,
+  place: z.string().trim().max(120).optional(),
+  publicPlace: z.string().trim().max(120).optional(),
+  note: z.string().trim().max(1000).optional(),
+  overrideReason: z.string().trim().min(5).max(500).optional(),
+});
+
+export const SubmitPodSchema = z
+  .object({
+    recipientName: z.string().trim().min(2).max(120),
+    recipientPhone: PhoneSchema,
+    signaturePath: z.string().trim().min(1).optional(),
+    typedNameFallback: z.string().trim().min(2).max(120).optional(),
+    photoPath: z.string().trim().min(1),
+    deliveredAt: z.string().datetime(),
+    clientEventId: z.string().uuid(),
+    scannedPackageIds: z.array(z.string().uuid()).min(1),
+    pinCode: z.string().trim().length(4).optional(),
+  })
+  .refine((v) => Boolean(v.signaturePath || v.typedNameFallback), {
+    message: "Capture a signature or enter a typed-name fallback",
+  });
+
+export const RecordManualPaymentSchema = z.object({
+  invoiceId: z.string().uuid(),
+  method: PaymentMethodSchema,
+  amountMinor: z.number().int().positive(),
+  currency: CurrencyCodeSchema,
+  fxPair: z.string().trim().max(12).optional(),
+  fxRate: z.number().positive().optional(),
+  reference: z.string().trim().min(2).max(120),
+  proofPath: z.string().trim().optional(),
+});
+
+export const PublicTrackResponseSchema = z.object({
+  trackingNo: z.string(),
+  currentStatus: ShipmentStatusSchema,
+  freightMode: FreightModeSchema,
+  estimatedArrival: z.string().nullable(),
+  history: z.array(
+    z.object({
+      status: ShipmentStatusSchema,
+      at: z.string(),
+      place: z.string().nullable(),
+    })
+  ),
+});
+export type PublicTrackResponse = z.infer<typeof PublicTrackResponseSchema>;

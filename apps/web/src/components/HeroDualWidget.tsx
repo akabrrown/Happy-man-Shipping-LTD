@@ -147,9 +147,9 @@ export function HeroDualWidget() {
                     key={m.id}
                     type="button"
                     onClick={() => setMode(m.id)}
-                    className={`min-h-[40px] rounded-[0.65rem] border text-xs font-semibold transition-all cursor-pointer ${
+                    className={`min-h-[40px] rounded-[0.65rem] border text-xs font-semibold transition-colors cursor-pointer ${
                       mode === m.id
-                        ? "border-[#C9A24B] bg-[#C9A24B]/24 text-white shadow-[0_0_0_1px_rgba(201,162,75,0.35)]"
+                        ? "border-[#C9A24B] bg-[#C9A24B]/24 text-white"
                         : "border-white/18 bg-white/[0.06] text-white/80 hover:bg-white/12 hover:text-white"
                     }`}
                   >
@@ -169,8 +169,8 @@ export function HeroDualWidget() {
               </span>
             </button>
 
-            <p className="text-center text-xs text-white/70">
-              No login required · Reviewed manually within 4 working hours
+            <p className="text-center text-xs text-white/75">
+              No account needed. Quotes are reviewed during office hours.
             </p>
           </form>
         ) : (
@@ -219,8 +219,8 @@ export function HeroDualWidget() {
                 </div>
               </div>
             ) : (
-              <p className="text-center text-xs text-white/70">
-                Public lookup shows live milestones only—no personal data exposed
+              <p className="text-center text-xs text-white/75">
+                Shows shipment status and dates only, with no personal details.
               </p>
             )}
           </form>

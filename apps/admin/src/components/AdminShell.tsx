@@ -121,8 +121,11 @@ export function AdminShell({
         <div className="border-b border-[#0A2463] pb-4">
           <div className="inline-flex items-center rounded-[0.65rem] bg-white px-2.5 py-1.5">
             <img
-              src="/logo.png"
+              src="/logo.webp"
               alt="Happy Men Shipping Ltd."
+              width={560}
+              height={280}
+              decoding="async"
               className="h-9 w-auto object-contain"
             />
           </div>

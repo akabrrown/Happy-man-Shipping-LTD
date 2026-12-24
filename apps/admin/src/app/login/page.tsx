@@ -35,8 +35,10 @@ export default function AdminLoginPage() {
       <div className="w-full max-w-[420px] rounded-[8px] bg-white p-8 border border-[#D8DCE6]">
         <div className="flex flex-col items-start gap-2.5 pb-4 border-b border-[#D8DCE6]">
           <img
-            src="/logo.png"
+            src="/logo.webp"
             alt="Happy Men Shipping Ltd."
+            width={560}
+            height={280}
             className="h-12 w-auto object-contain"
           />
           <div>

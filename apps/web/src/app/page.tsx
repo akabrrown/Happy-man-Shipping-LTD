@@ -126,8 +126,12 @@ export default async function HomePage() {
               <div>
                 <div className="overflow-hidden rounded-[calc(1.5rem-0.75rem)] aspect-[16/9] bg-[#EEF2F8]">
                   <img
-                    src="/images/sea-freight.jpg"
+                    src="/images/sea-freight.webp"
                     alt="Export cartons and blue shipping barrels secured inside an open sea freight container"
+                    width={1344}
+                    height={756}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:scale-[1.03]"
                   />
                 </div>
@@ -165,8 +169,12 @@ export default async function HomePage() {
                 <div>
                   <div className="overflow-hidden rounded-[calc(1.5rem-0.85rem)] aspect-[16/9] bg-[#EEF2F8]">
                     <img
-                      src="/images/ghana-delivery.jpg"
+                      src="/images/ghana-delivery.webp"
                       alt="Delivery driver handing a parcel to a smiling recipient at a home gate in Ghana"
+                      width={1248}
+                      height={832}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:scale-[1.03]"
                     />
                   </div>
@@ -196,8 +204,12 @@ export default async function HomePage() {
                 <div>
                   <div className="overflow-hidden rounded-[calc(1.5rem-0.85rem)] aspect-[16/9] bg-[#EEF2F8]">
                     <img
-                      src="/images/uk-collection.jpg"
+                      src="/images/uk-collection.webp"
                       alt="Delivery driver loading a taped shipping box from a UK doorstep into a cargo van"
+                      width={1344}
+                      height={756}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] hover:scale-[1.03]"
                     />
                   </div>
@@ -257,8 +269,12 @@ export default async function HomePage() {
           <div className="hms-bezel-core overflow-hidden grid lg:grid-cols-12 items-center">
             <div className="lg:col-span-7 aspect-[16/10] bg-[#EEF2F8] overflow-hidden">
               <img
-                src="/images/uk-warehouse.jpg"
+                src="/images/uk-warehouse.webp"
                 alt="Warehouse staff inspecting, taping, and weighing cargo barrels and cartons at the UK facility"
+                width={1344}
+                height={756}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover"
               />
             </div>

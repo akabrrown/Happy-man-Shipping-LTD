@@ -22,7 +22,7 @@ interface HeroSlide {
 
 const SLIDES: HeroSlide[] = [
   {
-    src: "/images/uk-warehouse.jpg",
+    src: "/images/uk-warehouse.webp",
     alt: "Happy Men Shipping Ltd. staff inspecting and weighing cargo barrels and export cartons in the UK warehouse",
     eyebrow: "UK Warehouse Intake · Freeman's Yard, LU7 9HL",
     location: "Leighton Buzzard, UK",
@@ -31,7 +31,7 @@ const SLIDES: HeroSlide[] = [
       "Every parcel is inspected, weighed, labelled, and photographed at intake before departing on our weekly sea and air consolidations.",
   },
   {
-    src: "/images/sea-freight.jpg",
+    src: "/images/sea-freight.webp",
     alt: "Export cartons and blue shipping barrels secured with ratchet straps inside a Happy Men Shipping Ltd. sea container",
     eyebrow: "Weekly Sea Freight · UK to Tema Port",
     location: "UK → Tema Corridor",
@@ -40,7 +40,7 @@ const SLIDES: HeroSlide[] = [
       "Secure container loading with ratchet-strapped stability, Ghana Smart Port Note compliance, and full English shipper's inventory.",
   },
   {
-    src: "/images/uk-collection.jpg",
+    src: "/images/uk-collection.webp",
     alt: "Happy Men Shipping Ltd. driver collecting a taped parcel from a British residential doorstep",
     eyebrow: "UK Home & Office Collection · England",
     location: "Doorstep Pickup",
@@ -49,7 +49,7 @@ const SLIDES: HeroSlide[] = [
       "Schedule a doorstep pickup across England, drop off at LU7 9HL, or have UK retailers deliver straight to our warehouse.",
   },
   {
-    src: "/images/ghana-delivery.jpg",
+    src: "/images/ghana-delivery.webp",
     alt: "Happy Men Shipping Ltd. driver handing a parcel to a smiling recipient in Accra, Ghana",
     eyebrow: "Nationwide Ghana Delivery · Proof of Delivery",
     location: "Nsawam Adoagyiri & All Regions",
@@ -101,7 +101,10 @@ export function HeroSlider() {
               key={slide.src}
               src={slide.src}
               alt=""
-              className={`absolute inset-0 h-full w-full object-cover object-center transition-all duration-[1100ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
+              loading={i === 0 ? "eager" : "lazy"}
+              fetchPriority={i === 0 ? "high" : "low"}
+              decoding={i === 0 ? "sync" : "async"}
+              className={`absolute inset-0 h-full w-full object-cover object-center transition-[opacity,transform] duration-[1100ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
                 isCurrent ? "opacity-100 scale-[1.03]" : "opacity-0 scale-100"
               }`}
             />
@@ -119,8 +122,11 @@ export function HeroSlider() {
           <div className="lg:col-span-7 text-white">
             <span className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-white/92 backdrop-blur-md pl-2 pr-3.5 py-1 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)]">
               <img
-                src="/logo.png"
+                src="/logo.webp"
                 alt="Happy Men Shipping Ltd."
+                width={560}
+                height={280}
+                decoding="async"
                 className="h-6 w-auto object-contain"
               />
               <span className="h-3.5 w-px bg-[#0A2463]/20" aria-hidden="true" />

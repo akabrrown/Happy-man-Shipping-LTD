@@ -38,6 +38,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
@@ -45,6 +46,11 @@
     color: var(--hms-ink);
     font-size: 17px;
     line-height: 1.6;
+    overflow-x: clip;
+  }
+
+  a, button {
+    touch-action: manipulation;
   }
 
   h1, h2, .font-display {
@@ -184,13 +190,9 @@
   html {
     scroll-behavior: auto;
   }
-  .hms-node-current,
-  .hms-reveal,
-  .hms-reveal-delay-1,
-  .hms-reveal-delay-2 {
-    animation: none;
-  }
-  .hms-bezel-shell {
-    transition: none;
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

@@ -26,8 +26,12 @@ export function SiteFooter() {
             aria-label="Happy Men Shipping Ltd. Home"
           >
             <img
-              src="/logo.png"
+              src="/logo.webp"
               alt="Happy Men Shipping Ltd."
+              width={560}
+              height={280}
+              loading="lazy"
+              decoding="async"
               className="h-11 w-auto object-contain"
             />
           </Link>

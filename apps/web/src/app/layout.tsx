@@ -1,10 +1,17 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { MobileActionDock } from "@/components/MobileActionDock";
 import { WhatsAppFloat } from "@/components/WhatsAppFloat";
 import { CookieBanner } from "@/components/CookieBanner";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#061538",
+};
 
 export const metadata: Metadata = {
   title: {
@@ -19,7 +26,17 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col bg-[#FAF7F0] text-[#0E1A33] pb-20 md:pb-0">
+      <head>
+        <link rel="preload" as="image" href="/logo.webp" type="image/webp" />
+        <link
+          rel="preload"
+          as="image"
+          href="/images/uk-warehouse.webp"
+          type="image/webp"
+          fetchPriority="high"
+        />
+      </head>
+      <body className="min-h-screen flex flex-col bg-[#FAF7F0] text-[#0E1A33] pb-24 md:pb-0">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-[6px] focus:bg-[#0A2463] focus:px-4 focus:py-2 focus:text-white"

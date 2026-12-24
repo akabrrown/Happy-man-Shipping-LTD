@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getPublicClient } from "@hms/database";
 
 export interface DepartureItem {
@@ -60,34 +61,62 @@ const FALLBACK_FAQS: PublishedFaq[] = [
   },
 ];
 
-export async function getNextDepartures(): Promise<DepartureItem[]> {
+/**
+ * Fast-path guard: skip network calls entirely when Supabase env vars are missing
+ * or still set to placeholder values, preventing multi-second DNS/TCP hangs during SSR.
+ */
+function hasLiveSupabaseConfig(): boolean {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return false;
+  if (url.includes("placeholder") || url.includes("your-project")) return false;
+  if (key.includes("placeholder") || key.includes("your-anon-key")) return false;
+  return true;
+}
+
+async function withTimeout<T>(promise: PromiseLike<T>, ms = 2500): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("Supabase query timeout")), ms)
+    ),
+  ]);
+}
+
+export const getNextDepartures = cache(async (): Promise<DepartureItem[]> => {
+  if (!hasLiveSupabaseConfig()) return [];
   try {
     const supabase = getPublicClient();
-    const { data, error } = await supabase
-      .from("departures")
-      .select("id, mode, departs_on, book_by, note")
-      .eq("active", true)
-      .gte("departs_on", new Date().toISOString().slice(0, 10))
-      .order("departs_on", { ascending: true })
-      .limit(4);
+    const { data, error } = await withTimeout(
+      supabase
+        .from("departures")
+        .select("id, mode, departs_on, book_by, note")
+        .eq("active", true)
+        .gte("departs_on", new Date().toISOString().slice(0, 10))
+        .order("departs_on", { ascending: true })
+        .limit(4)
+    );
     if (!error && data && data.length > 0) {
       return data as DepartureItem[];
     }
   } catch {
-    // Fallback when env vars are not yet configured
+    // Fallback on timeout or connection error
   }
   return [];
-}
+});
 
-export async function getPublishedFaqs(): Promise<PublishedFaq[]> {
+export const getPublishedFaqs = cache(async (): Promise<PublishedFaq[]> => {
+  if (!hasLiveSupabaseConfig()) return FALLBACK_FAQS;
   try {
     const supabase = getPublicClient();
-    const { data, error } = await supabase
-      .from("content_items")
-      .select("slug, published")
-      .eq("kind", "faq")
-      .eq("status", "published")
-      .order("sort_order", { ascending: true });
+    const { data, error } = await withTimeout(
+      supabase
+        .from("content_items")
+        .select("slug, published")
+        .eq("kind", "faq")
+        .eq("status", "published")
+        .order("sort_order", { ascending: true })
+    );
     if (!error && data && data.length > 0) {
       return data.map((row) => {
         const pub = row.published as Record<string, string>;
@@ -100,20 +129,23 @@ export async function getPublishedFaqs(): Promise<PublishedFaq[]> {
       });
     }
   } catch {
-    // Fallback when env vars are not yet configured
+    // Fallback on timeout or connection error
   }
   return FALLBACK_FAQS;
-}
+});
 
-export async function getPublishedTestimonials(): Promise<PublishedTestimonial[]> {
+export const getPublishedTestimonials = cache(async (): Promise<PublishedTestimonial[]> => {
+  if (!hasLiveSupabaseConfig()) return [];
   try {
     const supabase = getPublicClient();
-    const { data, error } = await supabase
-      .from("content_items")
-      .select("slug, published")
-      .eq("kind", "testimonial")
-      .eq("status", "published")
-      .order("sort_order", { ascending: true });
+    const { data, error } = await withTimeout(
+      supabase
+        .from("content_items")
+        .select("slug, published")
+        .eq("kind", "testimonial")
+        .eq("status", "published")
+        .order("sort_order", { ascending: true })
+    );
     if (!error && data && data.length > 0) {
       return data.map((row) => {
         const pub = row.published as Record<string, string>;
@@ -129,25 +161,28 @@ export async function getPublishedTestimonials(): Promise<PublishedTestimonial[]
     // No unverified testimonials shown
   }
   return [];
-}
+});
 
-export async function getPublishedPolicy(slug: string): Promise<{
+export const getPublishedPolicy = cache(async (slug: string): Promise<{
   slug: string;
   version: number;
   title: string;
   body_md: string;
   published_at: string | null;
-} | null> {
+} | null> => {
+  if (!hasLiveSupabaseConfig()) return null;
   try {
     const supabase = getPublicClient();
-    const { data, error } = await supabase
-      .from("policy_versions")
-      .select("slug, version, title, body_md, published_at")
-      .eq("slug", slug)
-      .eq("status", "published")
-      .order("version", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const { data, error } = await withTimeout(
+      supabase
+        .from("policy_versions")
+        .select("slug, version, title, body_md, published_at")
+        .eq("slug", slug)
+        .eq("status", "published")
+        .order("version", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    );
     if (!error && data) {
       return data;
     }
@@ -155,4 +190,4 @@ export async function getPublishedPolicy(slug: string): Promise<{
     // Fallback below
   }
   return null;
-}
+});

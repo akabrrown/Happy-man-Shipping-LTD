@@ -39,7 +39,10 @@ export function SiteHeader() {
   const navRef = React.useRef<HTMLElement>(null);
 
   React.useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 18);
+    const onScroll = () => {
+      const next = window.scrollY > 18;
+      setScrolled((prev) => (prev === next ? prev : next));
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -116,8 +119,11 @@ export function SiteHeader() {
           aria-label="Happy Men Shipping Home"
         >
           <img
-            src="/logo.png"
+            src="/logo.webp"
             alt="Happy Men Shipping Ltd."
+            width={560}
+            height={280}
+            fetchPriority="high"
             className="h-10 w-auto object-contain"
           />
         </Link>
@@ -132,11 +138,11 @@ export function SiteHeader() {
               : "bg-white/85 backdrop-blur-xl border border-white/90 shadow-[0_10px_28px_-12px_rgba(6,21,56,0.32)]"
           }`}
         >
-          <Link href="/" className={linkClass(pathname === "/")}>
+          <Link href="/" aria-current={pathname === "/" ? "page" : undefined} className={linkClass(pathname === "/")}>
             Home
           </Link>
 
-          <Link href="/services" className={linkClass(pathname === "/services")}>
+          <Link href="/services" aria-current={pathname === "/services" ? "page" : undefined} className={linkClass(pathname === "/services")}>
             Services
           </Link>
 
@@ -230,7 +236,7 @@ export function SiteHeader() {
             ) : null}
           </div>
 
-          <Link href="/contact" className={linkClass(pathname === "/contact")}>
+          <Link href="/contact" aria-current={pathname === "/contact" ? "page" : undefined} className={linkClass(pathname === "/contact")}>
             Contact
           </Link>
         </nav>
@@ -362,8 +368,11 @@ export function SiteHeader() {
               className="flex items-center gap-2.5"
             >
               <img
-                src="/logo.png"
+                src="/logo.webp"
                 alt="Happy Men Shipping Ltd."
+                width={560}
+                height={280}
+                decoding="async"
                 className="h-9 w-auto object-contain"
               />
             </Link>

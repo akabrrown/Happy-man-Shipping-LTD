@@ -58,22 +58,30 @@ export default async function GalleryPage() {
       <section className="mt-8 grid gap-6 md:grid-cols-2">
         {[
           {
-            src: "/images/uk-warehouse.jpg",
+            src: "/images/uk-warehouse.webp",
+            w: 1344,
+            h: 756,
             label: "UK Warehouse Intake",
             caption: "Package inspection, taping, weighing, and barcode labelling at Freeman's Yard, LU7 9HL.",
           },
           {
-            src: "/images/sea-freight.jpg",
+            src: "/images/sea-freight.webp",
+            w: 1344,
+            h: 756,
             label: "Sea Freight Loading",
             caption: "Barrels, export cartons, and household cargo secured with ratchet straps for weekly Tema sailings.",
           },
           {
-            src: "/images/uk-collection.jpg",
+            src: "/images/uk-collection.webp",
+            w: 1344,
+            h: 756,
             label: "UK Home & Office Collection",
             caption: "Doorstep pickup across England, straight into our clean transit vans.",
           },
           {
-            src: "/images/ghana-delivery.jpg",
+            src: "/images/ghana-delivery.webp",
+            w: 1248,
+            h: 832,
             label: "Ghana Door-to-Door Handover",
             caption: "Friendly final-mile delivery across Ghana with photo and signature proof of delivery.",
           },
@@ -84,6 +92,10 @@ export default async function GalleryPage() {
                 <img
                   src={photo.src}
                   alt={photo.caption}
+                  width={photo.w}
+                  height={photo.h}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
                 />
               </div>

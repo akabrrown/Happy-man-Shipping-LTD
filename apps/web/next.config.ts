@@ -18,11 +18,26 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@hms/ui", "@hms/types", "@hms/database", "@hms/notifications"],
   compress: true,
   poweredByHeader: false,
+  experimental: {
+    optimizePackageImports: ["lucide-react", "@hms/ui", "@hms/types"],
+  },
   images: {
     unoptimized: true,
   },
   async headers() {
     return [
+      {
+        source: "/images/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
+        source: "/logo.:ext",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
       {
         source: "/(.*)",
         headers: [

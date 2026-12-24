@@ -18,7 +18,7 @@ export default function ContactPage() {
         UK &amp; Ghana branches
       </h1>
       <p className="mt-2 text-base text-[#56627A]">
-        Office hours at both locations: Monday – Saturday, 8:00am – 5:00pm GMT.
+        Office hours at both locations: Monday – Saturday, 8:00am – 5:00pm (UK: GMT/BST · Ghana: GMT).
       </p>
 
       <div className="mt-8 grid gap-6 md:grid-cols-2">
@@ -28,7 +28,7 @@ export default function ContactPage() {
               <MapPin className="h-5 w-5" aria-hidden="true" />
               <h2 className="font-display text-2xl">UK Warehouse &amp; Drop-Off</h2>
             </div>
-            <BranchStatusBadge timezone="GMT" />
+            <BranchStatusBadge timezone="Europe/London" />
           </div>
           <p className="mt-3 text-sm text-[#0E1A33]">
             Freeman&apos;s Yard, LU7 9HL, United Kingdom

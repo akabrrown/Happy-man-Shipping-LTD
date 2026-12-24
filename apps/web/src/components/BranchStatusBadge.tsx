@@ -2,24 +2,30 @@
 
 import * as React from "react";
 
-export function BranchStatusBadge({ timezone }: { timezone: "GMT" | "Europe/London" | "Africa/Accra" }) {
-  const tzLabel = timezone === "Africa/Accra" ? "GMT" : "GMT";
-  const intlZone = timezone === "GMT" ? "Etc/GMT" : timezone;
+export function BranchStatusBadge({
+  timezone,
+}: {
+  timezone: "Europe/London" | "Africa/Accra";
+}) {
+  const fallbackLabel = timezone === "Africa/Accra" ? "GMT" : "GMT/BST";
   const [status, setStatus] = React.useState<{ open: boolean; label: string } | null>(null);
 
   React.useEffect(() => {
     try {
       const now = new Date();
       const parts = new Intl.DateTimeFormat("en-GB", {
-        timeZone: intlZone,
+        timeZone: timezone,
         weekday: "short",
         hour: "2-digit",
         minute: "2-digit",
         hour12: false,
+        timeZoneName: "short",
       }).formatToParts(now);
 
       const weekday = parts.find((p) => p.type === "weekday")?.value ?? "Mon";
       const hour = Number(parts.find((p) => p.type === "hour")?.value ?? "0");
+      const tzName =
+        parts.find((p) => p.type === "timeZoneName")?.value ?? fallbackLabel;
       const isOpenDay = weekday !== "Sun";
       const isOpenHour = hour >= 8 && hour < 17;
       const open = isOpenDay && isOpenHour;
@@ -27,20 +33,20 @@ export function BranchStatusBadge({ timezone }: { timezone: "GMT" | "Europe/Lond
       setStatus({
         open,
         label: open
-          ? `Open now · Closes 17:00 ${tzLabel}`
+          ? `Open now · Closes 17:00 ${tzName}`
           : isOpenDay && hour < 8
-          ? `Closed · Opens today at 08:00 ${tzLabel}`
-          : `Closed · Opens Mon–Sat 08:00 ${tzLabel}`,
+          ? `Closed · Opens today at 08:00 ${tzName}`
+          : `Closed · Opens Mon–Sat 08:00 ${tzName}`,
       });
     } catch {
-      setStatus({ open: false, label: `Mon–Sat · 08:00–17:00 ${tzLabel}` });
+      setStatus({ open: false, label: `Mon–Sat · 08:00–17:00 ${fallbackLabel}` });
     }
-  }, [intlZone, tzLabel]);
+  }, [timezone, fallbackLabel]);
 
   if (!status) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F8] px-3 py-1 text-[11px] font-semibold text-[#56627A]">
-        Mon–Sat · 08:00–17:00 {tzLabel}
+        Mon–Sat · 08:00–17:00 {fallbackLabel}
       </span>
     );
   }

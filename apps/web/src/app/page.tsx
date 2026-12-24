@@ -311,7 +311,7 @@ export default async function HomePage() {
               </div>
               <p className="mt-3 text-sm text-[#0E1A33]">Freeman&apos;s Yard, LU7 9HL, United Kingdom</p>
               <p className="mt-1.5 font-data text-sm text-[#56627A]">+44 7414 463551 · +44 7344 934623</p>
-              <p className="mt-1 text-xs text-[#56627A]">Open Mon–Sat, 8:00am – 5:00pm GMT</p>
+              <p className="mt-1 text-xs text-[#56627A]">Open Mon–Sat, 8:00am – 5:00pm GMT/BST</p>
             </div>
 
             <div>

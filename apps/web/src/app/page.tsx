@@ -311,7 +311,7 @@ export default async function HomePage() {
               </div>
               <p className="mt-3 text-sm text-[#0E1A33]">Freeman&apos;s Yard, LU7 9HL, United Kingdom</p>
               <p className="mt-1.5 font-data text-sm text-[#56627A]">+44 7414 463551 · +44 7344 934623</p>
-              <p className="mt-1 text-xs text-[#56627A]">Open Mon–Sat, 8:00am – 5:00pm</p>
+              <p className="mt-1 text-xs text-[#56627A]">Open Mon–Sat, 8:00am – 5:00pm GMT</p>
             </div>
 
             <div>
@@ -323,7 +323,7 @@ export default async function HomePage() {
                 Plot 8, 35–45 Ankwa Doboro, Nsawam Adoagyiri
               </p>
               <p className="mt-1.5 font-data text-sm text-[#56627A]">+233 55 612 1881</p>
-              <p className="mt-1 text-xs text-[#56627A]">Open Mon–Sat, 8:00am – 5:00pm</p>
+              <p className="mt-1 text-xs text-[#56627A]">Open Mon–Sat, 8:00am – 5:00pm GMT</p>
             </div>
 
             <div>
@@ -332,7 +332,7 @@ export default async function HomePage() {
                 <h3 className="font-semibold text-lg">Direct Support</h3>
               </div>
               <p className="mt-3 text-sm text-[#0E1A33] leading-relaxed">
-                UK-registered company (established 2026). Every package is photographed at intake and
+                UK-registered company. Every package is photographed at intake and
                 tracked with a unique HMS number.
               </p>
               <a

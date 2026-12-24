@@ -36,10 +36,10 @@ export function SiteFooter() {
             />
           </Link>
           <p className="mt-4 text-sm text-[#D8DCE6]/85 leading-relaxed">
-            UK-registered (est. 2026). Reliable sea and air freight from the UK to every region of Ghana.
+            UK-registered. Reliable sea and air freight from the UK to every region of Ghana.
           </p>
           <p className="mt-4 inline-flex items-center rounded-full border border-[#C9A24B]/35 bg-[#C9A24B]/10 px-3 py-1 text-[11px] text-[#C9A24B] font-condensed">
-            Mon – Sat · 08:00 – 17:00
+            Mon – Sat · 08:00 – 17:00 GMT
           </p>
         </div>
 

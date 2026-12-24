@@ -40,7 +40,7 @@ export default function AboutPage() {
         Connecting individuals, families, and businesses across the UK and Ghana.
       </h1>
       <p className="mt-4 max-w-[68ch] text-base text-[#0E1A33]">
-        Happy Men Shipping Ltd. is a UK-registered shipping company (established 2026) focused on
+        Happy Men Shipping Ltd. is a UK-registered shipping company focused on
         maximising the efficiency, transparency, and care of moving goods from the UK to every
         region of Ghana.
       </p>

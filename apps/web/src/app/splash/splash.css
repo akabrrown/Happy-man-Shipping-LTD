@@ -1,0 +1,126 @@
+.hms-splash-root {
+  background: radial-gradient(
+      90% 42% at 50% 31%,
+      rgba(22, 108, 224, 0.34) 0%,
+      rgba(10, 42, 108, 0.24) 42%,
+      rgba(4, 14, 39, 0) 76%
+    ),
+    radial-gradient(
+      85% 24% at 50% 62%,
+      rgba(88, 138, 212, 0.16) 0%,
+      rgba(4, 14, 39, 0) 72%
+    ),
+    linear-gradient(180deg, #020816 0%, #040e27 36%, #051332 68%, #020816 100%);
+}
+
+.hms-splash-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 45%,
+    rgba(1, 5, 16, 0.72) 100%
+  );
+}
+
+@keyframes hms-splash-glow-breathe {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes hms-splash-globe-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes hms-splash-word-in {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hms-splash-line-draw {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes hms-splash-trail {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.hms-splash-glow {
+  animation: hms-splash-glow-breathe 5.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.hms-splash-trail {
+  animation: hms-splash-trail 4.2s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.hms-splash-globe {
+  animation: hms-splash-globe-in 1050ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.hms-splash-word {
+  animation: hms-splash-word-in 900ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
+  will-change: transform, opacity;
+}
+
+.hms-splash-tagline {
+  animation: hms-splash-word-in 850ms cubic-bezier(0.22, 1, 0.36, 1) 520ms both;
+  will-change: transform, opacity;
+}
+
+.hms-splash-line-left {
+  transform-origin: right center;
+  animation: hms-splash-line-draw 800ms cubic-bezier(0.22, 1, 0.36, 1) 660ms both;
+}
+
+.hms-splash-line-right {
+  transform-origin: left center;
+  animation: hms-splash-line-draw 800ms cubic-bezier(0.22, 1, 0.36, 1) 660ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hms-splash-glow,
+  .hms-splash-trail,
+  .hms-splash-globe,
+  .hms-splash-word,
+  .hms-splash-tagline,
+  .hms-splash-line-left,
+  .hms-splash-line-right {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./splash/splash.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { MobileActionDock } from "@/components/MobileActionDock";
 import { WhatsAppFloat } from "@/components/WhatsAppFloat";
 import { CookieBanner } from "@/components/CookieBanner";
 import { ScrollProgressBar } from "@/components/Motion";
+import { MobileSplashIntro } from "@/components/MobileSplashIntro";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -44,6 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to main content
         </a>
+        <MobileSplashIntro />
         <ScrollProgressBar />
         <SiteHeader />
         <main id="main-content" className="flex-1">

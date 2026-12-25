@@ -35,17 +35,41 @@ export function SiteHeader() {
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [openDropdown, setOpenDropdown] = React.useState<"shipping" | "company" | null>(null);
   const [scrolled, setScrolled] = React.useState(false);
+  const [isScrolling, setIsScrolling] = React.useState(false);
   const [trackingInput, setTrackingInput] = React.useState("");
   const navRef = React.useRef<HTMLElement>(null);
+  const scrollIdleTimerRef = React.useRef<number | null>(null);
 
   React.useEffect(() => {
     const onScroll = () => {
-      const next = window.scrollY > 18;
+      const y = window.scrollY;
+      const next = y > 18;
       setScrolled((prev) => (prev === next ? prev : next));
+
+      // On small screens, hide header while actively scrolling past the top, show once stopped
+      if (y > 24) {
+        setIsScrolling(true);
+        if (scrollIdleTimerRef.current !== null) {
+          window.clearTimeout(scrollIdleTimerRef.current);
+        }
+        scrollIdleTimerRef.current = window.setTimeout(() => {
+          setIsScrolling(false);
+        }, 240);
+      } else {
+        if (scrollIdleTimerRef.current !== null) {
+          window.clearTimeout(scrollIdleTimerRef.current);
+        }
+        setIsScrolling(false);
+      }
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (scrollIdleTimerRef.current !== null) {
+        window.clearTimeout(scrollIdleTimerRef.current);
+      }
+    };
   }, []);
 
   React.useEffect(() => {
@@ -102,9 +126,11 @@ export function SiteHeader() {
   return (
     <>
     <header
-      className={`sticky top-0 z-40 w-full transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+      className={`sticky top-0 z-40 w-full transition-[transform,background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+        isScrolling && !menuOpen ? "-translate-y-full md:translate-y-0" : "translate-y-0"
+      } ${
         scrolled
-          ? "bg-[#FAF7F0]/72 backdrop-blur-xl border-b border-[#0A2463]/10 shadow-[0_12px_36px_-18px_rgba(6,21,56,0.2)]"
+          ? "bg-[#FAF7F0]/30 backdrop-blur-md border-b border-white/25 md:bg-[#FAF7F0]/72 md:backdrop-blur-xl md:border-[#0A2463]/10 md:shadow-[0_12px_36px_-18px_rgba(6,21,56,0.2)]"
           : "bg-transparent border-b border-transparent"
       }`}
     >

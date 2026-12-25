@@ -147,6 +147,7 @@
     radial-gradient(42rem 28rem at 8% 12%, rgba(201, 162, 75, 0.14), transparent 58%);
 }
 
+/* Luxury motion keyframes & utilities (GPU-composited transform/opacity only) */
 @keyframes hms-node-pulse {
   0% {
     box-shadow: 0 0 0 0 rgba(201, 162, 75, 0.55);
@@ -162,12 +163,116 @@
 @keyframes hms-fade-up {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
+}
+
+@keyframes hms-mask-rise {
+  from {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hms-ken-burns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes hms-route-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes hms-skeleton-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.hms-scroll-reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 720ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.hms-scroll-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.hms-mask-wrap {
+  overflow: hidden;
+  display: block;
+}
+
+.hms-mask-line {
+  display: block;
+  animation: hms-mask-rise 780ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hms-stagger-1 {
+  animation: hms-fade-up 680ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+.hms-stagger-2 {
+  animation: hms-fade-up 720ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+}
+
+.hms-stagger-3 {
+  animation: hms-fade-up 760ms cubic-bezier(0.22, 1, 0.36, 1) 340ms both;
+}
+
+.hms-hero-zoom {
+  animation: hms-ken-burns 7200ms cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+.hms-route-draw {
+  transform-origin: left center;
+  animation: hms-route-draw 1100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hms-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(10, 36, 99, 0.05) 25%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(10, 36, 99, 0.05) 75%
+  );
+  background-size: 200% 100%;
+  animation: hms-skeleton-shimmer 1.6s ease-in-out infinite;
+  border-radius: 0.75rem;
+}
+
+.hms-card-lift {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hms-card-lift:hover {
+  transform: translateY(-4px);
 }
 
 .hms-reveal {

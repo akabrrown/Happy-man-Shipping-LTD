@@ -5,6 +5,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { MobileActionDock } from "@/components/MobileActionDock";
 import { WhatsAppFloat } from "@/components/WhatsAppFloat";
 import { CookieBanner } from "@/components/CookieBanner";
+import { ScrollProgressBar } from "@/components/Motion";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to main content
         </a>
+        <ScrollProgressBar />
         <SiteHeader />
         <main id="main-content" className="flex-1">
           {children}

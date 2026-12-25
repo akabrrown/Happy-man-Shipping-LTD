@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Anchor, ArrowUpRight, Briefcase, Home, MapPin, Phone, ShieldCheck, Truck, Users } from "lucide-react";
 import { RouteTimeline, type RouteNode } from "@hms/ui";
 import { HeroSlider } from "@/components/HeroSlider";
+import { ScrollReveal, TestimonialCarousel } from "@/components/Motion";
 import {
   getNextDepartures,
   getPublishedFaqs,
@@ -63,7 +64,8 @@ export default async function HomePage() {
       {/* 2b. Personal vs. Commercial Split Band */}
       <section className="mx-auto max-w-[1280px] px-4 md:px-6 pt-16 md:pt-24">
         <div className="grid gap-6 md:grid-cols-2">
-          <Link href="/quote?mode=sea" className="hms-bezel-shell group block">
+          <ScrollReveal>
+          <Link href="/quote?mode=sea" className="hms-bezel-shell hms-card-lift group block h-full">
             <div className="hms-bezel-core p-7 md:p-8 flex items-start justify-between gap-4 h-full">
               <div>
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#0A2463]/[0.06] text-[#0A2463]">
@@ -80,8 +82,10 @@ export default async function HomePage() {
               </span>
             </div>
           </Link>
+          </ScrollReveal>
 
-          <Link href="/services#commercial-b2b" className="hms-bezel-shell group block">
+          <ScrollReveal delayMs={90}>
+          <Link href="/services#commercial-b2b" className="hms-bezel-shell hms-card-lift group block h-full">
             <div className="hms-bezel-core p-7 md:p-8 flex items-start justify-between gap-4 h-full">
               <div>
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#C9A24B]/18 text-[#0A2463]">
@@ -98,6 +102,7 @@ export default async function HomePage() {
               </span>
             </div>
           </Link>
+          </ScrollReveal>
         </div>
       </section>
 
@@ -121,7 +126,8 @@ export default async function HomePage() {
 
         <div className="mt-10 grid gap-6 lg:grid-cols-12">
           {/* Featured large Bento card */}
-          <div className="hms-bezel-shell lg:col-span-7">
+          <ScrollReveal className="lg:col-span-7">
+          <div className="hms-bezel-shell hms-card-lift h-full">
             <div className="hms-bezel-core h-full p-5 md:p-6 flex flex-col justify-between overflow-hidden">
               <div>
                 <div className="overflow-hidden rounded-[calc(1.5rem-0.75rem)] aspect-[16/9] bg-[#EEF2F8]">
@@ -161,10 +167,12 @@ export default async function HomePage() {
               </div>
             </div>
           </div>
+          </ScrollReveal>
 
           {/* Stacked right Bento cards */}
           <div className="lg:col-span-5 grid gap-6">
-            <div className="hms-bezel-shell">
+            <ScrollReveal delayMs={90}>
+            <div className="hms-bezel-shell hms-card-lift h-full">
               <div className="hms-bezel-core p-4 md:p-5 flex flex-col justify-between h-full">
                 <div>
                   <div className="overflow-hidden rounded-[calc(1.5rem-0.85rem)] aspect-[16/9] bg-[#EEF2F8]">
@@ -198,8 +206,10 @@ export default async function HomePage() {
                 </Link>
               </div>
             </div>
+            </ScrollReveal>
 
-            <div className="hms-bezel-shell">
+            <ScrollReveal delayMs={160}>
+            <div className="hms-bezel-shell hms-card-lift h-full">
               <div className="hms-bezel-core p-4 md:p-5 flex flex-col justify-between h-full">
                 <div>
                   <div className="overflow-hidden rounded-[calc(1.5rem-0.85rem)] aspect-[16/9] bg-[#EEF2F8]">
@@ -233,6 +243,7 @@ export default async function HomePage() {
                 </Link>
               </div>
             </div>
+            </ScrollReveal>
           </div>
         </div>
       </section>
@@ -255,11 +266,13 @@ export default async function HomePage() {
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
-          <div className="mt-7 hms-bezel-shell">
+          <ScrollReveal className="mt-7">
+          <div className="hms-bezel-shell">
             <div className="hms-bezel-core p-5 md:p-6">
               <RouteTimeline nodes={HOME_ROUTE_NODES} orientation="horizontal" variant="process" />
             </div>
           </div>
+          </ScrollReveal>
         </div>
       </section>
 
@@ -347,23 +360,13 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 6. Approved Testimonials (only if published in DB) */}
+      {/* 6. Approved Testimonials Carousel (only if published in DB) */}
       {testimonials.length > 0 ? (
         <section className="mx-auto max-w-[1280px] px-4 md:px-6 pb-20 md:pb-24">
-          <h2 className="font-display text-3xl text-[#0A2463]">What our customers say</h2>
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {testimonials.slice(0, 3).map((t) => (
-              <div key={t.slug} className="hms-bezel-shell">
-                <blockquote className="hms-bezel-core p-7 h-full flex flex-col justify-between">
-                  <p className="text-sm text-[#0E1A33] leading-relaxed">&ldquo;{t.quote}&rdquo;</p>
-                  <footer className="mt-4 text-xs font-semibold text-[#56627A]">
-                    {t.name}
-                    {t.city ? ` · ${t.city}` : ""}
-                  </footer>
-                </blockquote>
-              </div>
-            ))}
-          </div>
+          <ScrollReveal>
+            <h2 className="font-display text-3xl text-[#0A2463] mb-8">What our customers say</h2>
+            <TestimonialCarousel items={testimonials} />
+          </ScrollReveal>
         </section>
       ) : null}
 

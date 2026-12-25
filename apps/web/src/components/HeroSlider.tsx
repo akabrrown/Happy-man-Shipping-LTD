@@ -98,14 +98,14 @@ export function HeroSlider() {
           const isCurrent = i === index;
           return (
             <img
-              key={slide.src}
+              key={`${slide.src}-${isCurrent ? index : "idle"}`}
               src={slide.src}
               alt=""
               loading={i === 0 ? "eager" : "lazy"}
               fetchPriority={i === 0 ? "high" : "low"}
               decoding={i === 0 ? "sync" : "async"}
-              className={`absolute inset-0 h-full w-full object-cover object-center transition-[opacity,transform] duration-[1000ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
-                isCurrent ? "opacity-100 scale-[1.02]" : "opacity-0 scale-100"
+              className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                isCurrent ? "opacity-100 hms-hero-zoom" : "opacity-0"
               }`}
             />
           );
@@ -121,15 +121,22 @@ export function HeroSlider() {
         <div className="w-full grid gap-10 lg:grid-cols-12 items-center">
           <div className="lg:col-span-7 text-white">
             <h1 className="font-display text-[36px] sm:text-[46px] md:text-[56px] leading-[1.08] tracking-[-0.015em] text-white">
-              {active.headline}
+              <span className="hms-mask-wrap">
+                <span key={`headline-${index}`} className="hms-mask-line">
+                  {active.headline}
+                </span>
+              </span>
             </h1>
 
-            <p className="mt-4 max-w-[54ch] text-base sm:text-lg text-[#EEF2F8]/92 leading-relaxed">
+            <p
+              key={`subcopy-${index}`}
+              className="hms-stagger-1 mt-4 max-w-[54ch] text-base sm:text-lg text-[#EEF2F8]/92 leading-relaxed"
+            >
               {active.subcopy}
             </p>
 
             {/* Plain factual cues */}
-            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs font-medium text-[#FAF7F0]/90">
+            <div className="hms-stagger-2 mt-7 flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs font-medium text-[#FAF7F0]/90">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="h-4 w-4 text-[#C9A24B]" aria-hidden="true" />
                 UK registered company
@@ -149,7 +156,7 @@ export function HeroSlider() {
             </div>
           </div>
 
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-5 hms-stagger-3">
             <HeroDualWidget />
           </div>
         </div>

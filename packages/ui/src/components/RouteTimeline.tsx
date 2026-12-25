@@ -34,11 +34,13 @@ export function RouteTimeline({
         className={`relative grid grid-cols-1 gap-4 md:grid-cols-5 md:gap-3 ${className}`}
         aria-label="How shipping works steps"
       >
-        {/* Unbroken horizontal track line behind desktop nodes */}
+        {/* Animated horizontal track line behind desktop nodes */}
         <span
           aria-hidden="true"
-          className="hidden md:block absolute top-[20px] left-[10%] right-[10%] h-[2px] bg-gradient-to-r from-[#0A2463] via-[#C9A24B] to-[#0A2463] opacity-40"
-        />
+          className="hidden md:block absolute top-[20px] left-[10%] right-[10%] h-[2px] bg-[#0A2463]/12 overflow-hidden rounded-full"
+        >
+          <span className="hms-route-draw block h-full w-full bg-gradient-to-r from-[#0A2463] via-[#C9A24B] to-[#0A2463]" />
+        </span>
         {nodes.map((node, index) => {
           const isLast = index === nodes.length - 1;
           const num = String(index + 1).padStart(2, "0");

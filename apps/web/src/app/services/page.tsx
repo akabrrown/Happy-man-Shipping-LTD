@@ -1,5 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {
+  Anchor,
+  Building2,
+  Car,
+  FileCheck2,
+  Home,
+  Package,
+  Plane,
+  ShoppingBag,
+  Truck,
+  Warehouse,
+} from "lucide-react";
 import { AlertPanel } from "@hms/ui";
 
 export const metadata: Metadata = {
@@ -11,6 +23,7 @@ export const metadata: Metadata = {
 const SERVICES = [
   {
     id: "sea-freight",
+    icon: Anchor,
     title: "Sea freight shipping",
     audience: "Families, barrel senders, and commercial importers",
     detail:
@@ -18,6 +31,7 @@ const SERVICES = [
   },
   {
     id: "air-freight",
+    icon: Plane,
     title: "Air freight shipping",
     audience: "Urgent parcels, documents, and high-value electronics",
     detail:
@@ -25,6 +39,7 @@ const SERVICES = [
   },
   {
     id: "door-to-door",
+    icon: Home,
     title: "Door-to-door delivery",
     audience: "Customers sending to any region in Ghana",
     detail:
@@ -32,13 +47,15 @@ const SERVICES = [
   },
   {
     id: "uk-collection",
+    icon: Truck,
     title: "UK home & office collection & courier drop-off",
     audience: "Senders across England & online shoppers",
     detail:
-      "Scheduled doorstep collection from your UK home or office, direct drop-off at Freeman's Yard, LU7 9HL (Mon–Sat 8am–5pm), or third-party UK courier and online retailer deliveries straight to our warehouse.",
+      "Scheduled doorstep collection from your UK home or office, direct drop-off at Freeman's Yard, LU7 9HL (Mon–Sat 8am–5pm GMT/BST), or third-party UK courier and online retailer deliveries straight to our warehouse.",
   },
   {
     id: "customs-clearance",
+    icon: FileCheck2,
     title: "Customs clearance assistance",
     audience: "Personal effects & commercial importers",
     detail:
@@ -46,6 +63,7 @@ const SERVICES = [
   },
   {
     id: "personal-effects",
+    icon: Package,
     title: "Personal effects, luggage & household goods",
     audience: "Individuals and returning residents",
     detail:
@@ -53,6 +71,7 @@ const SERVICES = [
   },
   {
     id: "commercial-b2b",
+    icon: Building2,
     title: "Commercial cargo & B2B logistics",
     audience: "Traders, wholesalers, and UK–Ghana businesses",
     detail:
@@ -60,6 +79,7 @@ const SERVICES = [
   },
   {
     id: "procurement",
+    icon: ShoppingBag,
     title: "Shopping, procurement & ordering on your behalf",
     audience: "Ghana-based buyers shopping from UK retailers",
     detail:
@@ -67,6 +87,7 @@ const SERVICES = [
   },
   {
     id: "consolidation",
+    icon: Warehouse,
     title: "Cargo consolidation, warehousing & storage",
     audience: "Multi-order online shoppers and importers",
     detail:
@@ -74,6 +95,7 @@ const SERVICES = [
   },
   {
     id: "vehicles",
+    icon: Car,
     title: "Vehicles, auto parts & port-to-port shipping",
     audience: "Auto dealers and individual vehicle buyers",
     detail:
@@ -106,17 +128,25 @@ export default function ServicesPage() {
         </div>
 
         <div className="mt-8 space-y-5">
-          {SERVICES.map((service) => (
-            <section
-              key={service.id}
-              id={service.id}
-              className="rounded-[8px] border border-[#D8DCE6] bg-white p-6"
-            >
-              <p className="font-condensed text-xs text-[#C9A24B]">{service.audience}</p>
-              <h2 className="mt-1 font-display text-2xl text-[#0A2463]">{service.title}</h2>
-              <p className="mt-2 text-sm text-[#0E1A33]">{service.detail}</p>
-            </section>
-          ))}
+          {SERVICES.map((service) => {
+            const Icon = service.icon;
+            return (
+              <section
+                key={service.id}
+                id={service.id}
+                className="rounded-[8px] border border-[#D8DCE6] bg-white p-6 flex items-start gap-4"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-[#EEF2F8] text-[#0A2463]">
+                  <Icon className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-condensed text-xs text-[#C9A24B]">{service.audience}</p>
+                  <h2 className="mt-1 font-display text-2xl text-[#0A2463]">{service.title}</h2>
+                  <p className="mt-2 text-sm text-[#0E1A33]">{service.detail}</p>
+                </div>
+              </section>
+            );
+          })}
         </div>
       </div>
 

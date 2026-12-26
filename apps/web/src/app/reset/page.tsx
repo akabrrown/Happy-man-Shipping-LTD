@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import Link from "next/link";
@@ -38,7 +38,7 @@ export default function ResetPasswordPage() {
       const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
         "/account/settings?mode=recovery"
       )}`;
-      const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      const { error: err } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
         redirectTo: callbackUrl,
       });
       setLoading(false);
@@ -66,7 +66,7 @@ export default function ResetPasswordPage() {
       {offline ? (
         <div className="mt-4 flex items-center gap-2.5 rounded-[8px] border border-[#C9A24B] bg-white px-4 py-3 text-xs text-[#0E1A33]">
           <WifiOff className="h-4 w-4 shrink-0 text-[#B3141F]" aria-hidden="true" />
-          <span>Offline — reconnect to send recovery instructions.</span>
+          <span>Offline â€” reconnect to send recovery instructions.</span>
         </div>
       ) : null}
 
@@ -93,7 +93,7 @@ export default function ResetPasswordPage() {
             </AlertPanel>
           ) : null}
           <div>
-            <FieldLabel htmlFor="reset-email" required>
+            <FieldLabel htmlFor="reset-email" required maxLength={254}>
               Email address
             </FieldLabel>
             <TextInput
@@ -105,7 +105,7 @@ export default function ResetPasswordPage() {
                 setEmail(e.target.value);
                 if (error) setError(null);
               }}
-              required
+              required maxLength={254}
             />
           </div>
           <Button type="submit" variant="primary" className="w-full" loading={loading} disabled={offline}>
@@ -119,3 +119,4 @@ export default function ResetPasswordPage() {
     </div>
   );
 }
+

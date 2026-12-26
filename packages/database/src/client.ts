@@ -1,25 +1,43 @@
-import { createClient } from "@neon/neon-js/supabase";
+﻿import { createClient } from "@supabase/supabase-js";
 
-type NeonClient = ReturnType<typeof createClient>;
+type PublicClient = ReturnType<typeof createClient>;
 
-let publicClient: NeonClient | null = null;
+let publicClient: PublicClient | null = null;
+
+function readRequiredEnv(name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_ANON_KEY"): string {
+  const value = process.env[name]?.trim();
+  if (!value) {
+    throw new Error(`Missing required config key: ${name}`);
+  }
+  if (name === "NEXT_PUBLIC_SUPABASE_URL") {
+    try {
+      const parsed = new URL(value);
+      if (!/^https?:$/.test(parsed.protocol)) {
+        throw new Error("invalid protocol");
+      }
+    } catch {
+      throw new Error(`Invalid config key: ${name} must be a valid http(s) URL`);
+    }
+  }
+  return value;
+}
 
 /**
- * Cookie-free anonymous Data API client for public pages and RPCs.
+ * Cookie-free anonymous Supabase client for public pages and RPCs.
  * Protected application reads and writes use a request-scoped client in each app.
  */
-export function getPublicClient(): NeonClient {
+export function getPublicClient(): PublicClient {
   if (publicClient) return publicClient;
 
-  const authUrl = process.env.NEON_AUTH_BASE_URL;
-  const dataApiUrl = process.env.NEON_DATA_API_URL;
-  if (!authUrl || !dataApiUrl) {
-    throw new Error("Missing NEON_AUTH_BASE_URL or NEON_DATA_API_URL");
-  }
+  const url = readRequiredEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const anonKey = readRequiredEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
 
-  publicClient = createClient({
-    auth: { url: authUrl, allowAnonymous: true },
-    dataApi: { url: dataApiUrl },
+  publicClient = createClient(url, anonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
   });
   return publicClient;
 }

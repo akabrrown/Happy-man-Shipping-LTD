@@ -1,4 +1,4 @@
-import { cache } from "react";
+﻿import { cache } from "react";
 import { getPublicClient } from "@hms/database";
 
 export interface DepartureItem {
@@ -62,14 +62,14 @@ const FALLBACK_FAQS: PublishedFaq[] = [
 ];
 
 /**
- * Fast-path guard: skip network calls entirely when Neon env vars are missing
+ * Fast-path guard: skip network calls entirely when Supabase env vars are missing
  * or still set to placeholder values, preventing multi-second DNS/TCP hangs during SSR.
  */
-function hasLiveNeonConfig(): boolean {
-  const authUrl = process.env.NEON_AUTH_BASE_URL;
-  const dataApiUrl = process.env.NEON_DATA_API_URL;
-  if (!authUrl || !dataApiUrl) return false;
-  if (authUrl.includes("placeholder") || dataApiUrl.includes("placeholder")) return false;
+function hasLiveSupabaseConfig(): boolean {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) return false;
+  if (url.includes("placeholder") || url.includes("your-project") || anonKey.includes("placeholder") || anonKey.includes("your-anon-key")) return false;
   return true;
 }
 
@@ -77,13 +77,13 @@ async function withTimeout<T>(promise: PromiseLike<T>, ms = 2500): Promise<T> {
   return Promise.race([
     promise,
     new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("Neon Data API query timeout")), ms)
+      setTimeout(() => reject(new Error("Supabase query timeout")), ms)
     ),
   ]);
 }
 
 export const getNextDepartures = cache(async (): Promise<DepartureItem[]> => {
-  if (!hasLiveNeonConfig()) return [];
+  if (!hasLiveSupabaseConfig()) return [];
   try {
     const supabase = getPublicClient();
     const { data, error } = await withTimeout<any>(
@@ -105,7 +105,7 @@ export const getNextDepartures = cache(async (): Promise<DepartureItem[]> => {
 });
 
 export const getPublishedFaqs = cache(async (): Promise<PublishedFaq[]> => {
-  if (!hasLiveNeonConfig()) return FALLBACK_FAQS;
+  if (!hasLiveSupabaseConfig()) return FALLBACK_FAQS;
   try {
     const supabase = getPublicClient();
     const { data, error } = await withTimeout<any>(
@@ -134,7 +134,7 @@ export const getPublishedFaqs = cache(async (): Promise<PublishedFaq[]> => {
 });
 
 export const getPublishedTestimonials = cache(async (): Promise<PublishedTestimonial[]> => {
-  if (!hasLiveNeonConfig()) return [];
+  if (!hasLiveSupabaseConfig()) return [];
   try {
     const supabase = getPublicClient();
     const { data, error } = await withTimeout<any>(
@@ -169,7 +169,7 @@ export const getPublishedPolicy = cache(async (slug: string): Promise<{
   body_md: string;
   published_at: string | null;
 } | null> => {
-  if (!hasLiveNeonConfig()) return null;
+  if (!hasLiveSupabaseConfig()) return null;
   try {
     const supabase = getPublicClient();
     const { data, error } = await withTimeout<any>(
@@ -190,3 +190,4 @@ export const getPublishedPolicy = cache(async (slug: string): Promise<{
   }
   return null;
 });
+

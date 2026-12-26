@@ -1,11 +1,14 @@
-import { createClient } from "@neon/neon-js/supabase";
+﻿import { createBrowserClient } from "@supabase/ssr";
+
+function requireEnv(name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_ANON_KEY"): string {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`Missing required config key: ${name}`);
+  return value;
+}
 
 export function createBrowserSupabase() {
-  return createClient({
-    auth: {
-      url: process.env.NEXT_PUBLIC_NEON_AUTH_URL!,
-      allowAnonymous: true,
-    },
-    dataApi: { url: process.env.NEXT_PUBLIC_NEON_DATA_API_URL! },
-  }) as any;
+  return createBrowserClient(
+    requireEnv("NEXT_PUBLIC_SUPABASE_URL"),
+    requireEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+  );
 }

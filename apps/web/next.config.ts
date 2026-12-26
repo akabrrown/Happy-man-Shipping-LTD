@@ -9,10 +9,7 @@ function originFromUrl(value: string | undefined): string | null {
   }
 }
 
-const neonConnectSources = [
-  originFromUrl(process.env.NEXT_PUBLIC_NEON_AUTH_URL),
-  originFromUrl(process.env.NEXT_PUBLIC_NEON_DATA_API_URL),
-].filter((origin): origin is string => origin !== null);
+const supabaseOrigin = originFromUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
 const CSP = [
   "default-src 'self'",
@@ -21,7 +18,7 @@ const CSP = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "frame-src 'self' https://maps.google.com https://www.google.com https://challenges.cloudflare.com",
-  `connect-src 'self' https://*.supabase.co ${neonConnectSources.join(" ")} https://api.stripe.com https://api.paystack.co https://challenges.cloudflare.com`,
+  `connect-src 'self' https://*.supabase.co${supabaseOrigin ? ` ${supabaseOrigin}` : ""} https://api.stripe.com https://api.paystack.co https://challenges.cloudflare.com`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

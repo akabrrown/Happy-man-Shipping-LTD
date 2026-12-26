@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import { AlertPanel, Button, FieldLabel, TextInput, TextareaInput } from "@hms/ui";
@@ -15,14 +15,27 @@ export function ContactEnquiryForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitting(true);
     setError(null);
     setSent(false);
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+    const cleanPhone = phone.trim();
+    const cleanSubject = subject.trim();
+    const cleanMessage = message.trim();
+
+    if (cleanName.length < 2) { setError("Please enter your full name."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) { setError("Enter a valid email address."); return; }
+    if (cleanPhone && !/^\+?[0-9\s().-]{7,20}$/.test(cleanPhone)) { setError("Enter a valid phone/WhatsApp number."); return; }
+    if (cleanSubject.length < 3) { setError("Subject must be at least 3 characters."); return; }
+    if (cleanMessage.length < 10) { setError("Message must be at least 10 characters."); return; }
+
+    setSubmitting(true);
     try {
       const res = await fetch("/api/v1/enquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, phone: phone || undefined, subject, message }),
+        body: JSON.stringify({ name: cleanName, email: cleanEmail, phone: cleanPhone || undefined, subject: cleanSubject, message: cleanMessage }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -54,7 +67,7 @@ export function ContactEnquiryForm() {
         {sent ? (
           <div className="mt-5">
             <AlertPanel tone="good" title="Message sent">
-              Thank you. Our team will respond during office hours (Mon–Sat, 8:00am–5:00pm).
+              Thank you. Our team will respond during office hours (Monâ€“Sat, 8:00amâ€“5:00pm).
             </AlertPanel>
           </div>
         ) : null}
@@ -71,28 +84,28 @@ export function ContactEnquiryForm() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <FieldLabel htmlFor="enq-name" required>Full name</FieldLabel>
-              <TextInput id="enq-name" value={name} onChange={(e) => setName(e.target.value)} required />
+              <TextInput id="enq-name" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={100} />
             </div>
             <div>
               <FieldLabel htmlFor="enq-email" required>Email address</FieldLabel>
-              <TextInput id="enq-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <TextInput id="enq-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={254} />
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <FieldLabel htmlFor="enq-phone">Phone / WhatsApp (optional)</FieldLabel>
-              <TextInput id="enq-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+44 / +233" />
+              <TextInput id="enq-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+44 / +233" maxLength={20} />
             </div>
             <div>
               <FieldLabel htmlFor="enq-subject" required>Subject</FieldLabel>
-              <TextInput id="enq-subject" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="e.g. Drop-off timing" required />
+              <TextInput id="enq-subject" value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="e.g. Drop-off timing" required minLength={3} maxLength={120} />
             </div>
           </div>
 
           <div>
             <FieldLabel htmlFor="enq-message" required>Message</FieldLabel>
-            <TextareaInput id="enq-message" rows={4} value={message} onChange={(e) => setMessage(e.target.value)} required />
+            <TextareaInput id="enq-message" rows={4} value={message} onChange={(e) => setMessage(e.target.value)} required minLength={10} maxLength={2000} />
           </div>
 
           <Button type="submit" variant="primary" loading={submitting}>
@@ -103,3 +116,4 @@ export function ContactEnquiryForm() {
     </div>
   );
 }
+

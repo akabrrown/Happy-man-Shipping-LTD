@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import Link from "next/link";
@@ -169,10 +169,39 @@ function BookPageInner() {
     setInventory((prev) => prev.map((row, i) => (i === idx ? { ...row, ...patch } : row)));
   }
 
+  function validateBooking(): string | null {
+    if (senderName.trim().length < 2) return "Enter the sender full name (at least 2 characters).";
+    if (!/^\+?[0-9\s().-]{7,20}$/.test(senderPhone.trim())) return "Enter a valid sender phone number.";
+    if (senderEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(senderEmail.trim())) return "Enter a valid sender email address.";
+    if (collectionMethod === "pickup") {
+      if (pickupLine1.trim().length < 4) return "Enter a pickup address line.";
+      if (pickupCity.trim().length < 2) return "Enter the pickup city.";
+      if (pickupPostcode.trim().length < 3) return "Enter a valid pickup postcode.";
+    }
+    if (recipientName.trim().length < 2) return "Enter the recipient full name.";
+    if (!/^\+?[0-9\s().-]{7,20}$/.test(recipientPhone.trim())) return "Enter a valid recipient phone number.";
+    if (recipientAddressLine.trim().length < 4) return "Enter the recipient delivery address.";
+    if (recipientCity.trim().length < 2) return "Enter the recipient city/town.";
+    if (packageDescription.trim().length < 5) return "Describe the package contents (at least 5 characters).";
+    if (!termsAccepted) return "You must accept the terms before submitting the booking.";
+    const validItems = inventory.filter((r) => r.description.trim().length >= 2);
+    if (validItems.length === 0) return "Add at least one inventory item description.";
+    for (const item of validItems) {
+      if (!Number.isFinite(Number(item.quantity)) || Number(item.quantity) < 1 || Number(item.quantity) > 9999) return "Inventory quantity must be between 1 and 9999.";
+      if (item.unitValueGbp && (!Number.isFinite(Number(item.unitValueGbp)) || Number(item.unitValueGbp) < 0)) return "Item value must be a valid number.";
+    }
+    return null;
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitting(true);
     setErrorMsg(null);
+    const validationError = validateBooking();
+    if (validationError) {
+      setErrorMsg(validationError);
+      return;
+    }
+    setSubmitting(true);
 
     try {
       const res = await fetch("/api/v1/bookings", {
@@ -272,8 +301,8 @@ function BookPageInner() {
   return (
     <div className="mx-auto max-w-[760px] px-4 py-12">
       <p className="font-condensed text-sm text-[#56627A]">
-        ONLINE BOOKING · STEP {step} OF 4
-        {linkedQuoteRef ? ` · QUOTE ${linkedQuoteRef}` : ""}
+        ONLINE BOOKING Â· STEP {step} OF 4
+        {linkedQuoteRef ? ` Â· QUOTE ${linkedQuoteRef}` : ""}
       </p>
       <h1 className="mt-2 font-display text-3xl md:text-4xl text-[#0A2463]">Book a shipment</h1>
 
@@ -320,7 +349,7 @@ function BookPageInner() {
               <TextInput id="senderEmail" type="email" value={senderEmail} onChange={(e) => setSenderEmail(e.target.value)} />
             </div>
             <div className="flex justify-end">
-              <Button type="button" variant="secondary" onClick={() => setStep(2)}>Next: Recipient →</Button>
+              <Button type="button" variant="secondary" onClick={() => setStep(2)}>Next: Recipient â†’</Button>
             </div>
           </>
         ) : null}
@@ -348,7 +377,7 @@ function BookPageInner() {
                   <option value="">Enter a new recipient manually</option>
                   {savedRecipients.map((r) => (
                     <option key={r.id} value={r.id}>
-                      {r.full_name} — {r.city} ({r.phone})
+                      {r.full_name} â€” {r.city} ({r.phone})
                     </option>
                   ))}
                 </SelectInput>
@@ -432,8 +461,8 @@ function BookPageInner() {
               </div>
             </div>
             <div className="flex justify-between">
-              <Button type="button" variant="outline" onClick={() => setStep(1)}>← Back</Button>
-              <Button type="button" variant="secondary" onClick={() => setStep(3)}>Next: Items &amp; Inventory →</Button>
+              <Button type="button" variant="outline" onClick={() => setStep(1)}>â† Back</Button>
+              <Button type="button" variant="secondary" onClick={() => setStep(3)}>Next: Items &amp; Inventory â†’</Button>
             </div>
           </>
         ) : null}
@@ -499,7 +528,7 @@ function BookPageInner() {
                     <input
                       type="number"
                       step="0.01"
-                      placeholder="£ Value"
+                      placeholder="Â£ Value"
                       value={row.unitValueGbp}
                       onChange={(e) => updateInventoryRow(idx, { unitValueGbp: e.target.value })}
                       className="col-span-2 rounded-[6px] border border-[#D8DCE6] px-2.5 py-2 text-sm"
@@ -518,8 +547,8 @@ function BookPageInner() {
             </div>
 
             <div className="flex justify-between">
-              <Button type="button" variant="outline" onClick={() => setStep(2)}>← Back</Button>
-              <Button type="button" variant="secondary" onClick={() => setStep(4)}>Next: Collection →</Button>
+              <Button type="button" variant="outline" onClick={() => setStep(2)}>â† Back</Button>
+              <Button type="button" variant="secondary" onClick={() => setStep(4)}>Next: Collection â†’</Button>
             </div>
           </>
         ) : null}
@@ -562,7 +591,7 @@ function BookPageInner() {
                     >
                       {savedAddresses.map((a) => (
                         <option key={a.id} value={a.id}>
-                          {a.label ?? "UK Address"} — {a.line1}, {a.city} {a.postcode ?? ""}
+                          {a.label ?? "UK Address"} â€” {a.line1}, {a.city} {a.postcode ?? ""}
                         </option>
                       ))}
                     </SelectInput>
@@ -601,7 +630,7 @@ function BookPageInner() {
             </div>
 
             <div className="flex justify-between">
-              <Button type="button" variant="outline" onClick={() => setStep(3)}>← Back</Button>
+              <Button type="button" variant="outline" onClick={() => setStep(3)}>â† Back</Button>
               <Button type="submit" variant="primary" loading={submitting}>Confirm booking</Button>
             </div>
           </>
@@ -625,3 +654,4 @@ export default function BookPage() {
     </React.Suspense>
   );
 }
+

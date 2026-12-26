@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
@@ -115,6 +115,55 @@ export default function QuotePage() {
       }
       return next;
     });
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }
+
+  function validateStep(targetStep: 1 | 2 | 3): Record<string, string[]> {
+    const errors: Record<string, string[]> = {};
+    const phone = draft.contactPhone.trim();
+    const email = draft.contactEmail.trim();
+
+    if (targetStep === 1) {
+      if (draft.contactName.trim().length < 2) errors.contactName = ["Full name must be at least 2 characters."];
+      if (!/^\+?[0-9\s().-]{7,20}$/.test(phone)) errors.contactPhone = ["Enter a valid UK or Ghana phone/WhatsApp number."];
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.contactEmail = ["Enter a valid email address."];
+    }
+
+    if (targetStep === 2) {
+      if (draft.itemDescription.trim().length < 10) errors.itemDescription = ["Please describe the items (at least 10 characters)."];
+      if (draft.quantity && (!Number.isFinite(Number(draft.quantity)) || Number(draft.quantity) < 1 || Number(draft.quantity) > 9999)) {
+        errors.quantity = ["Quantity must be between 1 and 9999."];
+      }
+      if (draft.estWeightKg && (!Number.isFinite(Number(draft.estWeightKg)) || Number(draft.estWeightKg) <= 0 || Number(draft.estWeightKg) > 100000)) {
+        errors.estWeightKg = ["Weight must be a positive number."];
+      }
+    }
+
+    if (targetStep === 3) {
+      if (draft.originCity.trim().length < 2) errors.originCity = ["Enter the UK origin town or postcode."];
+      if (draft.destinationCity.trim().length < 2) errors.destinationCity = ["Enter the Ghana destination city or town."];
+      if (!termsAccepted) errors.termsAccepted = ["You must accept the terms and prohibited items policy."];
+    }
+
+    return errors;
+  }
+
+  function goToStep(nextStep: 1 | 2 | 3) {
+    const current = step;
+    const errors = validateStep(current);
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors((prev) => ({ ...prev, ...errors }));
+      setErrorMsg("Please fix the highlighted fields before continuing.");
+      return;
+    }
+    setErrorMsg(null);
+    setFieldErrors({});
+    setStep(nextStep);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -169,12 +218,12 @@ export default function QuotePage() {
 
   return (
     <div className="mx-auto max-w-[680px] px-4 py-12">
-      <p className="font-condensed text-sm text-[#56627A]">GET A QUOTE · STEP {step} OF 3</p>
+      <p className="font-condensed text-sm text-[#56627A]">GET A QUOTE Â· STEP {step} OF 3</p>
       <h1 className="mt-2 font-display text-3xl md:text-4xl text-[#0A2463]">
         Request a UK-to-Ghana shipping quote
       </h1>
       <p className="mt-2 text-sm text-[#56627A]">
-        We review every request manually and reply within 4 working hours (Mon–Sat 8am–5pm).
+        We review every request manually and reply within 4 working hours (Monâ€“Sat 8amâ€“5pm).
       </p>
 
       {/* Progress indicator */}
@@ -233,7 +282,7 @@ export default function QuotePage() {
                 id="contactName"
                 value={draft.contactName}
                 onChange={(e) => updateField("contactName", e.target.value)}
-                placeholder="e.g. Kwame Mensah"
+                placeholder="e.g. Kwame Mensah"`r`n                maxLength={100}
                 error={fieldErrors.contactName?.[0]}
                 required
               />
@@ -252,7 +301,7 @@ export default function QuotePage() {
                 type="tel"
                 value={draft.contactPhone}
                 onChange={(e) => updateField("contactPhone", e.target.value)}
-                placeholder="e.g. +44 7414 463551"
+                placeholder="e.g. +44 7414 463551"`r`n                maxLength={20}
                 error={fieldErrors.contactPhone?.[0]}
                 required
               />
@@ -267,14 +316,14 @@ export default function QuotePage() {
                 type="email"
                 value={draft.contactEmail}
                 onChange={(e) => updateField("contactEmail", e.target.value)}
-                placeholder="you@example.com"
+                placeholder="you@example.com"`r`n                maxLength={254}
                 error={fieldErrors.contactEmail?.[0]}
               />
             </div>
 
             <div className="flex justify-end">
-              <Button type="button" variant="secondary" onClick={() => setStep(2)}>
-                Next: Your items →
+              <Button type="button" variant="secondary" onClick={() => goToStep(2)}>
+                Next: Your items â†’
               </Button>
             </div>
           </>
@@ -295,7 +344,7 @@ export default function QuotePage() {
               >
                 <option value="sea">Sea freight (barrels, household, commercial)</option>
                 <option value="air">Air freight (urgent parcels, documents)</option>
-                <option value="undecided">Not sure — advise me</option>
+                <option value="undecided">Not sure â€” advise me</option>
               </SelectInput>
             </div>
 
@@ -326,7 +375,7 @@ export default function QuotePage() {
                   min={1}
                   value={draft.quantity}
                   onChange={(e) => updateField("quantity", e.target.value)}
-                  placeholder="e.g. 2"
+                  placeholder="e.g. 2"`r`n                  max={9999}
                 />
               </div>
               <div>
@@ -337,7 +386,7 @@ export default function QuotePage() {
                   step="0.1"
                   value={draft.estWeightKg}
                   onChange={(e) => updateField("estWeightKg", e.target.value)}
-                  placeholder="Optional"
+                  placeholder="Optional"`r`n                  max={100000}
                 />
               </div>
               <div>
@@ -346,7 +395,7 @@ export default function QuotePage() {
                   id="estDimensions"
                   value={draft.estDimensions}
                   onChange={(e) => updateField("estDimensions", e.target.value)}
-                  placeholder="e.g. 60x50x80 cm"
+                  placeholder="e.g. 60x50x80 cm"`r`n                  maxLength={80}
                 />
               </div>
             </div>
@@ -393,10 +442,10 @@ export default function QuotePage() {
 
             <div className="flex justify-between">
               <Button type="button" variant="outline" onClick={() => setStep(1)}>
-                ← Back
+                â† Back
               </Button>
-              <Button type="button" variant="secondary" onClick={() => setStep(3)}>
-                Next: Delivery →
+              <Button type="button" variant="secondary" onClick={() => goToStep(3)}>
+                Next: Delivery â†’
               </Button>
             </div>
           </>
@@ -413,7 +462,7 @@ export default function QuotePage() {
                   id="originCity"
                   value={draft.originCity}
                   onChange={(e) => updateField("originCity", e.target.value)}
-                  placeholder="e.g. Luton LU7 or London SE15"
+                  placeholder="e.g. Luton LU7 or London SE15"`r`n                  maxLength={120}
                   error={fieldErrors.originCity?.[0]}
                   required
                 />
@@ -426,7 +475,7 @@ export default function QuotePage() {
                   id="destinationCity"
                   value={draft.destinationCity}
                   onChange={(e) => updateField("destinationCity", e.target.value)}
-                  placeholder="e.g. Accra, Kumasi, Takoradi"
+                  placeholder="e.g. Accra, Kumasi, Takoradi"`r`n                  maxLength={120}
                   error={fieldErrors.destinationCity?.[0]}
                   required
                 />
@@ -439,7 +488,7 @@ export default function QuotePage() {
                 id="destinationRegion"
                 value={draft.destinationRegion}
                 onChange={(e) => updateField("destinationRegion", e.target.value)}
-                placeholder="e.g. Greater Accra, Ashanti, Eastern"
+                placeholder="e.g. Greater Accra, Ashanti, Eastern"`r`n                maxLength={80}
               />
             </div>
 
@@ -450,7 +499,7 @@ export default function QuotePage() {
                 rows={3}
                 value={draft.notes}
                 onChange={(e) => updateField("notes", e.target.value)}
-                placeholder="Collection preferences, fragile items, or procurement links"
+                placeholder="Collection preferences, fragile items, or procurement links"`r`n                maxLength={1000}
               />
             </div>
 
@@ -475,6 +524,9 @@ export default function QuotePage() {
                   .
                 </span>
               </label>
+              {fieldErrors.termsAccepted?.[0] ? (
+                <p className="text-xs text-[#B3141F]">{fieldErrors.termsAccepted[0]}</p>
+              ) : null}
 
               <label className="flex items-start gap-2.5 cursor-pointer">
                 <input
@@ -502,8 +554,8 @@ export default function QuotePage() {
             </div>
 
             <div className="flex justify-between pt-2">
-              <Button type="button" variant="outline" onClick={() => setStep(2)}>
-                ← Back
+              <Button type="button" variant="outline" onClick={() => goToStep(2)}>
+                â† Back
               </Button>
               <Button type="submit" variant="primary" loading={submitting}>
                 Submit quote request
@@ -515,3 +567,6 @@ export default function QuotePage() {
     </div>
   );
 }
+
+
+

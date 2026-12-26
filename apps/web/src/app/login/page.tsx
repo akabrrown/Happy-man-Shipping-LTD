@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -53,7 +53,7 @@ function LoginFormInner() {
     try {
       const supabase = createBrowserSupabase();
       const { error: err } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: cleanEmail,
         password,
       });
       if (err) {
@@ -70,7 +70,8 @@ function LoginFormInner() {
   }
 
   async function handleMagicLink() {
-    if (!email.trim()) {
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
       setError("Enter your email address first so we know where to send the sign-in link.");
       return;
     }
@@ -85,7 +86,7 @@ function LoginFormInner() {
       const supabase = createBrowserSupabase();
       const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
       const { error: err } = await supabase.auth.signInWithOtp({
-        email: email.trim(),
+        email: cleanEmail,
         options: { emailRedirectTo: callbackUrl },
       });
       setMagicLoading(false);
@@ -113,7 +114,7 @@ function LoginFormInner() {
       {offline ? (
         <div className="mt-4 flex items-center gap-2.5 rounded-[8px] border border-[#C9A24B] bg-white px-4 py-3 text-xs text-[#0E1A33]">
           <WifiOff className="h-4 w-4 shrink-0 text-[#B3141F]" aria-hidden="true" />
-          <span>Offline — reconnect to sign in to your account.</span>
+          <span>Offline â€” reconnect to sign in to your account.</span>
         </div>
       ) : null}
 
@@ -223,3 +224,6 @@ export default function CustomerLoginPage() {
     </React.Suspense>
   );
 }
+
+
+

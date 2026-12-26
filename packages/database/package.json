@@ -11,18 +11,14 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "migrate:neon": "node scripts/migrate-neon.mjs",
-    "migrate:neon:status": "node scripts/migrate-neon.mjs --dry-run"
+    "test": "vitest run"
   },
   "dependencies": {
     "@hms/types": "workspace:*",
-    "@neon/neon-js": "0.10.3"
+    "@supabase/supabase-js": "^2.49.4"
   },
   "devDependencies": {
     "@hms/config": "workspace:*",
-    "@types/pg": "^8.23.1",
-    "pg": "^8.23.1",
     "typescript": "^5.8.2",
     "vitest": "^3.1.1"
   }

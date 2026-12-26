@@ -20,7 +20,7 @@ export interface AuthenticatedCustomerContext {
 }
 
 /**
- * Ensures the signed-in Neon user has a matching `profiles` row and
+ * Ensures the signed-in Supabase user has a matching `profiles` row and
  * registered `customers` row, and claims any guest quotes/bookings/shipments
  * created earlier under the same verified email address.
  */
@@ -34,18 +34,28 @@ export async function ensureCustomerAccount(
       typeof meta.phone === "string" && meta.phone.trim().length > 0
         ? meta.phone.trim()
         : user.phone || null;
-    const { data: customerId, error: provisionError } = await supabase.rpc(
-      "ensure_neon_customer_account",
-      { p_phone: rawPhone }
-    );
-    if (provisionError || typeof customerId !== "string") return null;
 
-    const { data: customer, error } = await supabase
+    // Preferred path: RPC handles provisioning + guest-record claiming.
+    const { data: customerId } = await supabase.rpc("ensure_customer_account", {
+      p_phone: rawPhone,
+    });
+
+    if (typeof customerId === "string" && customerId) {
+      const { data: customer } = await supabase
+        .from("customers")
+        .select("id, profile_id, kind, full_name, phone, email, company_name")
+        .eq("id", customerId)
+        .maybeSingle();
+      if (customer) return customer;
+    }
+
+    // Fallback: rely on the auth trigger (0003) having provisioned the row.
+    const { data: customer } = await supabase
       .from("customers")
       .select("id, profile_id, kind, full_name, phone, email, company_name")
-      .eq("id", customerId)
+      .eq("profile_id", user.id)
       .maybeSingle();
-    return error ? null : customer;
+    return customer ?? null;
   } catch {
     return null;
   }

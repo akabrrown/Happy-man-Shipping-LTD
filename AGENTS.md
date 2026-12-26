@@ -13,7 +13,7 @@ This repository is used with multiple AI coding tools. Use this file as the shar
 
 - Confirm the active service/provider from project configuration before making provider-specific changes.
 - Keep provider-specific migrations, environment variables, and SDK code clearly scoped. Do not apply one provider's assumptions to another.
-- For the current database setup, Neon is active. Supabase skills apply when changing Supabase compatibility or preparing a later Supabase migration; they do not override Neon behavior.
+- For the current database setup, Supabase is active. Keep Neon-specific code out of the runtime path unless a future migration requires it.
 - Preserve secrets. Never print secret values or add local environment files to version control.
 
 ## Changes and reporting

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { AlertPanel, Button, FieldLabel, SelectInput, TextInput, TextareaInput } from "@hms/ui";
 
 interface InventoryRow {
@@ -11,7 +12,37 @@ interface InventoryRow {
   condition: "new" | "used";
 }
 
-export default function BookPage() {
+interface SavedRecipientOption {
+  id: string;
+  full_name: string;
+  phone: string;
+  address_line: string;
+  city: string;
+  region: string | null;
+  landmark: string | null;
+  digital_address: string | null;
+}
+
+interface SavedAddressOption {
+  id: string;
+  label: string | null;
+  line1: string;
+  city: string;
+  postcode: string | null;
+  country: string;
+}
+
+function BookPageInner() {
+  const searchParams = useSearchParams();
+  const quoteIdParam = searchParams.get("quoteId") ?? undefined;
+  const recipientIdParam = searchParams.get("recipientId") ?? "";
+
+  const [isSignedIn, setIsSignedIn] = React.useState(false);
+  const [savedRecipients, setSavedRecipients] = React.useState<SavedRecipientOption[]>([]);
+  const [savedAddresses, setSavedAddresses] = React.useState<SavedAddressOption[]>([]);
+  const [selectedRecipientId, setSelectedRecipientId] = React.useState<string>("");
+  const [linkedQuoteRef, setLinkedQuoteRef] = React.useState<string | null>(null);
+
   const [step, setStep] = React.useState<1 | 2 | 3 | 4>(1);
   const [senderName, setSenderName] = React.useState("");
   const [senderPhone, setSenderPhone] = React.useState("");
@@ -24,6 +55,7 @@ export default function BookPage() {
   const [recipientPhone, setRecipientPhone] = React.useState("");
   const [recipientAddressLine, setRecipientAddressLine] = React.useState("");
   const [recipientCity, setRecipientCity] = React.useState("");
+  const [recipientRegion, setRecipientRegion] = React.useState("");
   const [recipientLandmark, setRecipientLandmark] = React.useState("");
   const [recipientDigitalAddress, setRecipientDigitalAddress] = React.useState("");
 
@@ -43,9 +75,88 @@ export default function BookPage() {
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<{
     bookingRef: string;
+    shipmentId?: string;
     trackingNo: string;
     guestLink: string;
   } | null>(null);
+
+  const applySavedRecipient = React.useCallback((rec: SavedRecipientOption) => {
+    setSelectedRecipientId(rec.id);
+    setRecipientName(rec.full_name);
+    setRecipientPhone(rec.phone);
+    setRecipientAddressLine(rec.address_line);
+    setRecipientCity(rec.city);
+    setRecipientRegion(rec.region ?? "");
+    setRecipientLandmark(rec.landmark ?? "");
+    setRecipientDigitalAddress(rec.digital_address ?? "");
+  }, []);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    async function prefillFromPortal() {
+      try {
+        const [profRes, recRes] = await Promise.all([
+          fetch("/api/v1/account/profile"),
+          fetch("/api/v1/account/recipients"),
+        ]);
+        if (cancelled) return;
+
+        if (profRes.ok) {
+          const prof = await profRes.json();
+          setIsSignedIn(true);
+          if (prof.customer) {
+            setSenderName((prev) => prev || prof.customer.fullName || "");
+            setSenderPhone((prev) => prev || prof.customer.phone || "");
+            setSenderEmail((prev) => prev || prof.customer.email || "");
+          }
+          const ukAddresses = ((prof.addresses ?? []) as SavedAddressOption[]).filter(
+            (a) => a.country === "GB"
+          );
+          setSavedAddresses(ukAddresses);
+          if (ukAddresses[0]) {
+            setPickupLine1((prev) => prev || ukAddresses[0]!.line1);
+            setPickupCity((prev) => prev || ukAddresses[0]!.city);
+            setPickupPostcode((prev) => prev || (ukAddresses[0]!.postcode ?? ""));
+          }
+        }
+
+        if (recRes.ok) {
+          const recData = await recRes.json();
+          const list = (recData.recipients ?? []) as SavedRecipientOption[];
+          setSavedRecipients(list);
+          if (recipientIdParam) {
+            const matched = list.find((r) => r.id === recipientIdParam);
+            if (matched) applySavedRecipient(matched);
+          }
+        }
+
+        if (quoteIdParam) {
+          const qRes = await fetch(`/api/v1/quotes/${encodeURIComponent(quoteIdParam)}`);
+          if (!cancelled && qRes.ok) {
+            const q = await qRes.json();
+            setLinkedQuoteRef(q.ref ?? null);
+            if (q.contact_name) setSenderName((prev) => prev || q.contact_name);
+            if (q.contact_phone) setSenderPhone((prev) => prev || q.contact_phone);
+            if (q.contact_email) setSenderEmail((prev) => prev || q.contact_email);
+            if (q.destination_city) setRecipientCity((prev) => prev || q.destination_city);
+            if (q.destination_region) setRecipientRegion((prev) => prev || q.destination_region);
+            if (q.freight_mode === "air" || q.freight_mode === "sea" || q.freight_mode === "undecided") {
+              setFreightMode(q.freight_mode);
+            }
+            if (q.item_description) {
+              setPackageDescription((prev) => prev || q.item_description);
+            }
+          }
+        }
+      } catch {
+        // Silent fallback for anonymous guest booking
+      }
+    }
+    void prefillFromPortal();
+    return () => {
+      cancelled = true;
+    };
+  }, [applySavedRecipient, quoteIdParam, recipientIdParam]);
 
   function addInventoryRow() {
     setInventory((prev) => [
@@ -68,6 +179,8 @@ export default function BookPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          quoteId: quoteIdParam,
+          recipientId: selectedRecipientId || undefined,
           senderName,
           senderPhone,
           senderEmail: senderEmail || undefined,
@@ -79,6 +192,7 @@ export default function BookPage() {
           recipientPhone,
           recipientAddressLine,
           recipientCity,
+          recipientRegion: recipientRegion || undefined,
           recipientLandmark: recipientLandmark || undefined,
           recipientDigitalAddress: recipientDigitalAddress || undefined,
           collectionMethod,
@@ -115,7 +229,7 @@ export default function BookPage() {
   if (result) {
     return (
       <div className="mx-auto max-w-[700px] px-4 py-12">
-        <div className="rounded-[8px] border border-[#D8DCE6] bg-white p-8">
+        <div className="rounded-[12px] border border-[#D8DCE6] bg-white p-8">
           <p className="font-condensed text-xs text-[#1E6B3A]">BOOKING SUBMITTED</p>
           <h1 className="mt-1 font-display text-3xl text-[#0A2463]">
             Your tracking number is{" "}
@@ -126,18 +240,29 @@ export default function BookPage() {
             reviews incoming bookings before collection or drop-off.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href={result.guestLink}
-              className="rounded-[6px] bg-[#0A2463] px-5 py-2.5 text-sm font-semibold text-white"
-            >
-              Open booking details
-            </Link>
-            <Link
-              href="/register"
-              className="rounded-[6px] border border-[#D8DCE6] px-5 py-2.5 text-sm font-semibold text-[#0A2463]"
-            >
-              Save this booking to an account
-            </Link>
+            {isSignedIn && result.shipmentId ? (
+              <Link
+                href={`/account/shipments/${result.shipmentId}`}
+                className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#0A2463] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#061538]"
+              >
+                View in your customer portal
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href={result.guestLink}
+                  className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#0A2463] px-5 py-2.5 text-sm font-semibold text-white"
+                >
+                  Open booking details
+                </Link>
+                <Link
+                  href="/register"
+                  className="inline-flex min-h-[44px] items-center rounded-[8px] border border-[#D8DCE6] px-5 py-2.5 text-sm font-semibold text-[#0A2463]"
+                >
+                  Save this booking to an account
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -146,7 +271,10 @@ export default function BookPage() {
 
   return (
     <div className="mx-auto max-w-[760px] px-4 py-12">
-      <p className="font-condensed text-sm text-[#56627A]">ONLINE BOOKING · STEP {step} OF 4</p>
+      <p className="font-condensed text-sm text-[#56627A]">
+        ONLINE BOOKING · STEP {step} OF 4
+        {linkedQuoteRef ? ` · QUOTE ${linkedQuoteRef}` : ""}
+      </p>
       <h1 className="mt-2 font-display text-3xl md:text-4xl text-[#0A2463]">Book a shipment</h1>
 
       <div className="mt-5 grid grid-cols-4 gap-2">
@@ -174,7 +302,7 @@ export default function BookPage() {
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="mt-6 rounded-[8px] border border-[#D8DCE6] bg-white p-6 space-y-5">
+      <form onSubmit={handleSubmit} className="mt-6 rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-5">
         {step === 1 ? (
           <>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -199,32 +327,108 @@ export default function BookPage() {
 
         {step === 2 ? (
           <>
+            {savedRecipients.length > 0 ? (
+              <div className="rounded-[8px] border border-[#D8DCE6] bg-[#FAF7F0] p-3.5">
+                <FieldLabel htmlFor="saved-recipient-picker">
+                  Choose a saved Ghana recipient
+                </FieldLabel>
+                <SelectInput
+                  id="saved-recipient-picker"
+                  value={selectedRecipientId}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (!val) {
+                      setSelectedRecipientId("");
+                      return;
+                    }
+                    const found = savedRecipients.find((r) => r.id === val);
+                    if (found) applySavedRecipient(found);
+                  }}
+                >
+                  <option value="">Enter a new recipient manually</option>
+                  {savedRecipients.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.full_name} — {r.city} ({r.phone})
+                    </option>
+                  ))}
+                </SelectInput>
+              </div>
+            ) : null}
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <FieldLabel htmlFor="recipientName" required>Ghana recipient name</FieldLabel>
-                <TextInput id="recipientName" value={recipientName} onChange={(e) => setRecipientName(e.target.value)} required />
+                <TextInput
+                  id="recipientName"
+                  value={recipientName}
+                  onChange={(e) => {
+                    setSelectedRecipientId("");
+                    setRecipientName(e.target.value);
+                  }}
+                  required
+                />
               </div>
               <div>
                 <FieldLabel htmlFor="recipientPhone" required>Ghana phone / WhatsApp</FieldLabel>
-                <TextInput id="recipientPhone" value={recipientPhone} onChange={(e) => setRecipientPhone(e.target.value)} placeholder="+233..." required />
+                <TextInput
+                  id="recipientPhone"
+                  value={recipientPhone}
+                  onChange={(e) => {
+                    setSelectedRecipientId("");
+                    setRecipientPhone(e.target.value);
+                  }}
+                  placeholder="+233..."
+                  required
+                />
               </div>
             </div>
             <div>
               <FieldLabel htmlFor="recipientAddressLine" required>Delivery address</FieldLabel>
-              <TextInput id="recipientAddressLine" value={recipientAddressLine} onChange={(e) => setRecipientAddressLine(e.target.value)} required />
+              <TextInput
+                id="recipientAddressLine"
+                value={recipientAddressLine}
+                onChange={(e) => {
+                  setSelectedRecipientId("");
+                  setRecipientAddressLine(e.target.value);
+                }}
+                required
+              />
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <FieldLabel htmlFor="recipientCity" required>City / Town</FieldLabel>
-                <TextInput id="recipientCity" value={recipientCity} onChange={(e) => setRecipientCity(e.target.value)} required />
+                <TextInput
+                  id="recipientCity"
+                  value={recipientCity}
+                  onChange={(e) => {
+                    setSelectedRecipientId("");
+                    setRecipientCity(e.target.value);
+                  }}
+                  required
+                />
               </div>
               <div>
                 <FieldLabel htmlFor="recipientLandmark">Nearest landmark</FieldLabel>
-                <TextInput id="recipientLandmark" value={recipientLandmark} onChange={(e) => setRecipientLandmark(e.target.value)} />
+                <TextInput
+                  id="recipientLandmark"
+                  value={recipientLandmark}
+                  onChange={(e) => {
+                    setSelectedRecipientId("");
+                    setRecipientLandmark(e.target.value);
+                  }}
+                />
               </div>
               <div>
                 <FieldLabel htmlFor="recipientDigitalAddress">GhanaPost GPS</FieldLabel>
-                <TextInput id="recipientDigitalAddress" value={recipientDigitalAddress} onChange={(e) => setRecipientDigitalAddress(e.target.value)} placeholder="e.g. GA-183-8164" />
+                <TextInput
+                  id="recipientDigitalAddress"
+                  value={recipientDigitalAddress}
+                  onChange={(e) => {
+                    setSelectedRecipientId("");
+                    setRecipientDigitalAddress(e.target.value);
+                  }}
+                  placeholder="e.g. GA-183-8164"
+                />
               </div>
             </div>
             <div className="flex justify-between">
@@ -340,18 +544,44 @@ export default function BookPage() {
             </div>
 
             {collectionMethod === "pickup" ? (
-              <div className="grid gap-4 sm:grid-cols-3 rounded-[6px] bg-[#EEF2F8] p-4 border border-[#D8DCE6]">
-                <div className="sm:col-span-3">
-                  <FieldLabel htmlFor="pickupLine1" required>UK pickup street address</FieldLabel>
-                  <TextInput id="pickupLine1" value={pickupLine1} onChange={(e) => setPickupLine1(e.target.value)} required />
-                </div>
-                <div className="sm:col-span-2">
-                  <FieldLabel htmlFor="pickupCity" required>Town / City</FieldLabel>
-                  <TextInput id="pickupCity" value={pickupCity} onChange={(e) => setPickupCity(e.target.value)} required />
-                </div>
-                <div>
-                  <FieldLabel htmlFor="pickupPostcode" required>Postcode</FieldLabel>
-                  <TextInput id="pickupPostcode" value={pickupPostcode} onChange={(e) => setPickupPostcode(e.target.value)} required />
+              <div className="space-y-3 rounded-[8px] bg-[#EEF2F8] p-4 border border-[#D8DCE6]">
+                {savedAddresses.length > 0 ? (
+                  <div>
+                    <FieldLabel htmlFor="saved-uk-addr">Use saved UK pickup address</FieldLabel>
+                    <SelectInput
+                      id="saved-uk-addr"
+                      defaultValue={savedAddresses[0]?.id ?? ""}
+                      onChange={(e) => {
+                        const found = savedAddresses.find((a) => a.id === e.target.value);
+                        if (found) {
+                          setPickupLine1(found.line1);
+                          setPickupCity(found.city);
+                          setPickupPostcode(found.postcode ?? "");
+                        }
+                      }}
+                    >
+                      {savedAddresses.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.label ?? "UK Address"} — {a.line1}, {a.city} {a.postcode ?? ""}
+                        </option>
+                      ))}
+                    </SelectInput>
+                  </div>
+                ) : null}
+
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="sm:col-span-3">
+                    <FieldLabel htmlFor="pickupLine1" required>UK pickup street address</FieldLabel>
+                    <TextInput id="pickupLine1" value={pickupLine1} onChange={(e) => setPickupLine1(e.target.value)} required />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <FieldLabel htmlFor="pickupCity" required>Town / City</FieldLabel>
+                    <TextInput id="pickupCity" value={pickupCity} onChange={(e) => setPickupCity(e.target.value)} required />
+                  </div>
+                  <div>
+                    <FieldLabel htmlFor="pickupPostcode" required>Postcode</FieldLabel>
+                    <TextInput id="pickupPostcode" value={pickupPostcode} onChange={(e) => setPickupPostcode(e.target.value)} required />
+                  </div>
                 </div>
               </div>
             ) : null}
@@ -378,5 +608,20 @@ export default function BookPage() {
         ) : null}
       </form>
     </div>
+  );
+}
+
+export default function BookPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="mx-auto max-w-[760px] px-4 py-12 space-y-4">
+          <div className="h-10 w-64 animate-pulse rounded-[8px] bg-[#0A2463]/10" />
+          <div className="h-80 animate-pulse rounded-[12px] border border-[#D8DCE6] bg-white" />
+        </div>
+      }
+    >
+      <BookPageInner />
+    </React.Suspense>
   );
 }

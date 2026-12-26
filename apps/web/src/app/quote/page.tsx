@@ -82,6 +82,27 @@ export default function QuotePage() {
             : prev.freightMode,
       }));
     }
+
+    // Pre-fill contact details if signed in to customer portal
+    let cancelled = false;
+    fetch("/api/v1/account/profile")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.customer) return;
+        setDraft((prev) => ({
+          ...prev,
+          contactName: prev.contactName || data.customer.fullName || "",
+          contactPhone: prev.contactPhone || data.customer.phone || "",
+          contactEmail: prev.contactEmail || data.customer.email || "",
+        }));
+      })
+      .catch(() => {
+        // Silent fallback for anonymous visitors
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   function updateField<K extends keyof QuoteDraft>(key: K, value: QuoteDraft[K]) {

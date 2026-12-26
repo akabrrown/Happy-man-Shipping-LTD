@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { CreateBookingSchema } from "@hms/types";
 import { generateAccessToken, getServiceClient } from "@hms/database";
 import { sendEmailViaResend } from "@hms/notifications";
+import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 import { checkRateLimit, getClientIp, hashIp } from "@/lib/security";
 
 export async function POST(req: Request) {
@@ -33,20 +34,26 @@ export async function POST(req: Request) {
   const supabase = getServiceClient();
   const { raw: guestToken, hash: guestTokenHash } = generateAccessToken();
 
-  // 1. Create guest/customer record
-  const { data: customer, error: custErr } = await supabase
-    .from("customers")
-    .insert({
-      kind: "guest",
-      full_name: input.senderName,
-      phone: input.senderPhone,
-      email: input.senderEmail || null,
-    })
-    .select("id")
-    .single();
+  // 1. Link to signed-in customer account when authenticated; otherwise create guest customer
+  const authCtx = await requireAuthenticatedCustomer();
+  let customerId: string | null = authCtx?.customer.id ?? null;
 
-  if (custErr || !customer) {
-    return NextResponse.json({ error: { code: "db_error", message: "Could not save customer." } }, { status: 500 });
+  if (!customerId) {
+    const { data: guestCustomer, error: custErr } = await supabase
+      .from("customers")
+      .insert({
+        kind: "guest",
+        full_name: input.senderName,
+        phone: input.senderPhone,
+        email: input.senderEmail || null,
+      })
+      .select("id")
+      .single();
+
+    if (custErr || !guestCustomer) {
+      return NextResponse.json({ error: { code: "db_error", message: "Could not save customer." } }, { status: 500 });
+    }
+    customerId = guestCustomer.id;
   }
 
   // 2. Pickup address if provided
@@ -55,7 +62,7 @@ export async function POST(req: Request) {
     const { data: addr } = await supabase
       .from("addresses")
       .insert({
-        customer_id: customer.id,
+        customer_id: customerId,
         label: "Pickup",
         line1: input.pickupAddress.line1,
         line2: input.pickupAddress.line2 || null,
@@ -68,25 +75,41 @@ export async function POST(req: Request) {
     pickupAddressId = addr?.id ?? null;
   }
 
-  // 3. Recipient record in Ghana
-  const { data: recipient, error: recErr } = await supabase
-    .from("recipients")
-    .insert({
-      customer_id: customer.id,
-      full_name: input.recipientName,
-      phone: input.recipientPhone,
-      whatsapp: input.recipientWhatsapp || input.recipientPhone,
-      address_line: input.recipientAddressLine,
-      city: input.recipientCity,
-      region: input.recipientRegion || null,
-      landmark: input.recipientLandmark || null,
-      digital_address: input.recipientDigitalAddress || null,
-    })
-    .select("id")
-    .single();
+  // 3. Recipient record in Ghana (reuse owned saved recipient when recipientId is passed)
+  let recipientId: string | null = null;
+  if (input.recipientId && authCtx) {
+    const { data: ownedRec } = await supabase
+      .from("recipients")
+      .select("id")
+      .eq("id", input.recipientId)
+      .eq("customer_id", customerId)
+      .maybeSingle();
+    if (ownedRec) {
+      recipientId = ownedRec.id;
+    }
+  }
 
-  if (recErr || !recipient) {
-    return NextResponse.json({ error: { code: "db_error", message: "Could not save recipient." } }, { status: 500 });
+  if (!recipientId) {
+    const { data: recipient, error: recErr } = await supabase
+      .from("recipients")
+      .insert({
+        customer_id: customerId,
+        full_name: input.recipientName,
+        phone: input.recipientPhone,
+        whatsapp: input.recipientWhatsapp || input.recipientPhone,
+        address_line: input.recipientAddressLine,
+        city: input.recipientCity,
+        region: input.recipientRegion || null,
+        landmark: input.recipientLandmark || null,
+        digital_address: input.recipientDigitalAddress || null,
+      })
+      .select("id")
+      .single();
+
+    if (recErr || !recipient) {
+      return NextResponse.json({ error: { code: "db_error", message: "Could not save recipient." } }, { status: 500 });
+    }
+    recipientId = recipient.id;
   }
 
   // 4. Booking
@@ -94,11 +117,11 @@ export async function POST(req: Request) {
     .from("bookings")
     .insert({
       quote_id: input.quoteId ?? null,
-      customer_id: customer.id,
-      recipient_id: recipient.id,
+      customer_id: customerId,
+      recipient_id: recipientId,
       sender_name: input.senderName,
       sender_phone: input.senderPhone,
-      sender_email: input.senderEmail || null,
+      sender_email: input.senderEmail || authCtx?.user.email || null,
       pickup_address_id: pickupAddressId,
       collection_method: input.collectionMethod,
       freight_mode: input.freightMode,
@@ -117,8 +140,8 @@ export async function POST(req: Request) {
     .from("shipments")
     .insert({
       booking_id: booking.id,
-      customer_id: customer.id,
-      recipient_id: recipient.id,
+      customer_id: customerId,
+      recipient_id: recipientId,
       freight_mode: input.freightMode,
       delivery_method: input.deliveryMethod,
       status: "booking_received",
@@ -168,7 +191,7 @@ export async function POST(req: Request) {
 
   if (terms?.id) {
     await supabase.from("terms_acceptances").insert({
-      customer_id: customer.id,
+      customer_id: customerId,
       policy_version_id: terms.id,
       context: "booking",
       booking_id: booking.id,
@@ -178,7 +201,7 @@ export async function POST(req: Request) {
 
   if (input.whatsappOptIn) {
     await supabase.from("consents").insert({
-      customer_id: customer.id,
+      customer_id: customerId,
       channel: "whatsapp",
       purpose: "service_updates",
       granted: true,
@@ -188,7 +211,7 @@ export async function POST(req: Request) {
   }
   if (input.smsOptIn) {
     await supabase.from("consents").insert({
-      customer_id: customer.id,
+      customer_id: customerId,
       channel: "sms",
       purpose: "service_updates",
       granted: true,
@@ -198,7 +221,11 @@ export async function POST(req: Request) {
   }
 
   if (input.quoteId) {
-    await supabase.from("quotes").update({ status: "converted" }).eq("id", input.quoteId);
+    await supabase
+      .from("quotes")
+      .update({ status: "converted" })
+      .eq("id", input.quoteId)
+      .eq("customer_id", customerId);
   }
 
   if (input.senderEmail) {

@@ -2,11 +2,20 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { PackageSearch, Send } from "lucide-react";
 
 export function MobileActionDock() {
+  const pathname = usePathname();
   const [isScrolling, setIsScrolling] = React.useState(false);
   const idleTimerRef = React.useRef<number | null>(null);
+
+  const hideOnRoute =
+    pathname.startsWith("/account") ||
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/reset" ||
+    pathname === "/splash";
 
   React.useEffect(() => {
     const onScroll = () => {
@@ -35,6 +44,8 @@ export function MobileActionDock() {
       }
     };
   }, []);
+
+  if (hideOnRoute) return null;
 
   return (
     <div

@@ -1,71 +1,419 @@
 "use client";
 
 import * as React from "react";
+import { useSearchParams } from "next/navigation";
+import { ChevronDown, MessageSquare } from "lucide-react";
 import { AlertPanel, Button, FieldLabel, SelectInput, TextareaInput } from "@hms/ui";
 
-export default function AccountSupportPage() {
+interface TicketMessageItem {
+  id: string;
+  author_kind: "customer" | "staff" | "system";
+  body: string;
+  channel: string;
+  created_at: string;
+}
+
+interface TicketItem {
+  id: string;
+  ref: string;
+  category: string;
+  status: "open" | "pending_customer" | "resolved" | "closed";
+  created_at: string;
+  shipment?:
+    | { id: string; tracking_no: string; status: string }
+    | Array<{ id: string; tracking_no: string; status: string }>
+    | null;
+  ticket_messages?: TicketMessageItem[];
+}
+
+interface ShipmentOption {
+  id: string;
+  tracking_no: string;
+  status: string;
+  freight_mode: string;
+}
+
+const TICKET_STATUS_STYLE: Record<string, string> = {
+  open: "bg-[#C9A24B]/20 text-[#0E1A33]",
+  pending_customer: "bg-[#B3141F]/12 text-[#B3141F]",
+  resolved: "bg-[#1E6B3A]/15 text-[#1E6B3A]",
+  closed: "bg-[#D8DCE6] text-[#56627A]",
+};
+
+function SupportDeskInner() {
+  const searchParams = useSearchParams();
+  const initialShipmentId = searchParams.get("shipmentId") ?? "";
+
+  const [tickets, setTickets] = React.useState<TicketItem[]>([]);
+  const [shipments, setShipments] = React.useState<ShipmentOption[]>([]);
+  const [loadingList, setLoadingList] = React.useState(true);
+  const [listError, setListError] = React.useState<string | null>(null);
+
   const [category, setCategory] = React.useState("delay");
+  const [shipmentId, setShipmentId] = React.useState(initialShipmentId);
   const [message, setMessage] = React.useState("");
   const [submittedRef, setSubmittedRef] = React.useState<string | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-  const [loading, setLoading] = React.useState(false);
+  const [formError, setFormError] = React.useState<string | null>(null);
+  const [submitting, setSubmitting] = React.useState(false);
+
+  const [expandedTicketId, setExpandedTicketId] = React.useState<string | null>(null);
+  const [replyText, setReplyText] = React.useState("");
+  const [replyingId, setReplyingId] = React.useState<string | null>(null);
+  const [replyError, setReplyError] = React.useState<string | null>(null);
+
+  const loadTickets = React.useCallback(async () => {
+    setLoadingList(true);
+    setListError(null);
+    try {
+      const res = await fetch("/api/v1/tickets");
+      const data = await res.json();
+      if (!res.ok) {
+        setListError(data.error?.message ?? "Could not load support tickets.");
+        setLoadingList(false);
+        return;
+      }
+      setTickets(data.tickets ?? []);
+      setShipments(data.shipments ?? []);
+      setLoadingList(false);
+    } catch {
+      setListError("Network error while loading support tickets.");
+      setLoadingList(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void loadTickets();
+  }, [loadTickets]);
+
+  React.useEffect(() => {
+    if (initialShipmentId) {
+      setShipmentId(initialShipmentId);
+    }
+  }, [initialShipmentId]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
-    setError(null);
-    const res = await fetch("/api/v1/tickets", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ category, message }),
-    });
-    const data = await res.json();
-    setLoading(false);
-    if (!res.ok) {
-      setError(data.error?.message ?? "Could not create ticket.");
-      return;
+    setSubmitting(true);
+    setFormError(null);
+    setSubmittedRef(null);
+    try {
+      const res = await fetch("/api/v1/tickets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category,
+          shipmentId: shipmentId || undefined,
+          message,
+        }),
+      });
+      const data = await res.json();
+      setSubmitting(false);
+      if (!res.ok) {
+        setFormError(data.error?.message ?? "Could not create ticket.");
+        return;
+      }
+      setSubmittedRef(data.ref);
+      setMessage("");
+      await loadTickets();
+      if (data.id) setExpandedTicketId(data.id);
+    } catch {
+      setSubmitting(false);
+      setFormError("Network error opening ticket.");
     }
-    setSubmittedRef(data.ref);
-    setMessage("");
+  }
+
+  async function handleReply(e: React.FormEvent, ticketId: string) {
+    e.preventDefault();
+    if (!replyText.trim()) return;
+    setReplyingId(ticketId);
+    setReplyError(null);
+    try {
+      const res = await fetch(`/api/v1/tickets/${encodeURIComponent(ticketId)}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: replyText }),
+      });
+      const data = await res.json();
+      setReplyingId(null);
+      if (!res.ok) {
+        setReplyError(data.error?.message ?? "Could not send reply.");
+        return;
+      }
+      setReplyText("");
+      setTickets((prev) =>
+        prev.map((t) =>
+          t.id === ticketId
+            ? {
+                ...t,
+                status: t.status === "pending_customer" || t.status === "resolved" ? "open" : t.status,
+                ticket_messages: [...(t.ticket_messages ?? []), data.message],
+              }
+            : t
+        )
+      );
+    } catch {
+      setReplyingId(null);
+      setReplyError("Network error sending reply.");
+    }
   }
 
   return (
-    <div className="max-w-[640px]">
-      <h1 className="font-display text-3xl text-[#0A2463]">Support tickets</h1>
-      <p className="mt-2 text-sm text-[#56627A]">
-        Report a delivery issue, delay, or question about your shipment.
-      </p>
+    <div className="space-y-8">
+      <div>
+        <p className="font-condensed text-xs tracking-wider uppercase text-[#56627A]">
+          Customer Care
+        </p>
+        <h1 className="font-display text-3xl text-[#0A2463]">Support desk</h1>
+        <p className="mt-1 text-sm text-[#56627A]">
+          Open a query linked to a specific shipment or continue an existing thread with our UK and Ghana support team.
+        </p>
+      </div>
 
-      {submittedRef ? (
-        <div className="mt-4">
+      {/* New Ticket Form */}
+      <form
+        onSubmit={handleSubmit}
+        className="max-w-[700px] rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4"
+      >
+        <h2 className="font-display text-xl text-[#0A2463]">Open a new support ticket</h2>
+
+        {submittedRef ? (
           <AlertPanel tone="good" title={`Ticket ${submittedRef} opened`}>
-            Our support team has been alerted and will reply shortly.
+            Our support team has been alerted. Replies appear directly in your ticket thread below.
           </AlertPanel>
-        </div>
-      ) : null}
-      {error ? (
-        <div className="mt-4">
-          <AlertPanel tone="problem" title="Ticket error">{error}</AlertPanel>
-        </div>
-      ) : null}
+        ) : null}
+        {formError ? (
+          <AlertPanel tone="problem" title="Ticket error">
+            {formError}
+          </AlertPanel>
+        ) : null}
 
-      <form onSubmit={handleSubmit} className="mt-6 rounded-[8px] border border-[#D8DCE6] bg-white p-6 space-y-4">
-        <div>
-          <FieldLabel htmlFor="category" required>Category</FieldLabel>
-          <SelectInput id="category" value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="delay">Delay</option>
-            <option value="damage">Damaged item</option>
-            <option value="missing_item">Missing item</option>
-            <option value="payment">Payment / invoice</option>
-            <option value="other">Other</option>
-          </SelectInput>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <FieldLabel htmlFor="category" required>
+              Topic
+            </FieldLabel>
+            <SelectInput
+              id="category"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              <option value="delay">Transit or delivery delay</option>
+              <option value="damage">Damaged package</option>
+              <option value="missing_item">Missing item</option>
+              <option value="payment">Invoice or payment</option>
+              <option value="other">General enquiry</option>
+            </SelectInput>
+          </div>
+
+          <div>
+            <FieldLabel htmlFor="shipment-select">Related shipment (optional)</FieldLabel>
+            <SelectInput
+              id="shipment-select"
+              value={shipmentId}
+              onChange={(e) => setShipmentId(e.target.value)}
+            >
+              <option value="">Not linked to a specific shipment</option>
+              {shipments.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.tracking_no} ({s.freight_mode.toUpperCase()})
+                </option>
+              ))}
+            </SelectInput>
+          </div>
         </div>
+
         <div>
-          <FieldLabel htmlFor="message" required>Details</FieldLabel>
-          <TextareaInput id="message" rows={4} value={message} onChange={(e) => setMessage(e.target.value)} required />
+          <FieldLabel htmlFor="message" required>
+            How can we help?
+          </FieldLabel>
+          <TextareaInput
+            id="message"
+            rows={4}
+            minLength={5}
+            maxLength={2000}
+            placeholder="Include package numbers, invoice references, or delivery details…"
+            value={message}
+            onChange={(e) => {
+              setMessage(e.target.value);
+              if (formError) setFormError(null);
+            }}
+            required
+          />
         </div>
-        <Button type="submit" variant="primary" loading={loading}>Submit support ticket</Button>
+
+        <Button type="submit" variant="primary" loading={submitting}>
+          Submit support ticket
+        </Button>
       </form>
+
+      {/* Ticket History & Threads */}
+      <div className="space-y-3">
+        <h2 className="font-display text-xl text-[#0A2463]">Your ticket history</h2>
+
+        {loadingList ? (
+          <div className="space-y-3" role="status" aria-label="Loading ticket history">
+            <div className="h-20 animate-pulse rounded-[12px] border border-[#D8DCE6] bg-white" />
+            <div className="h-20 animate-pulse rounded-[12px] border border-[#D8DCE6] bg-white" />
+          </div>
+        ) : listError ? (
+          <div className="space-y-3">
+            <AlertPanel tone="problem" title="Could not load tickets">
+              {listError}
+            </AlertPanel>
+            <Button type="button" variant="outline" onClick={loadTickets}>
+              Retry
+            </Button>
+          </div>
+        ) : tickets.length === 0 ? (
+          <div className="rounded-[12px] border border-[#D8DCE6] bg-white p-6 text-sm text-[#56627A]">
+            You have no open or past support tickets.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {tickets.map((t) => {
+              const ship = Array.isArray(t.shipment) ? t.shipment[0] : t.shipment;
+              const msgs = (t.ticket_messages ?? [])
+                .slice()
+                .sort((a, b) => a.created_at.localeCompare(b.created_at));
+              const isOpen = expandedTicketId === t.id;
+
+              return (
+                <div
+                  key={t.id}
+                  className="rounded-[12px] border border-[#D8DCE6] bg-white overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => {
+                      setExpandedTicketId(isOpen ? null : t.id);
+                      setReplyError(null);
+                    }}
+                    className="flex w-full flex-wrap items-center justify-between gap-3 p-5 text-left hover:bg-[#FAF7F0]/60 transition-colors cursor-pointer"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-data text-sm font-semibold text-[#0A2463]">
+                          {t.ref}
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 font-condensed text-[11px] font-semibold uppercase ${
+                            TICKET_STATUS_STYLE[t.status] ?? "bg-[#EEF2F8] text-[#0A2463]"
+                          }`}
+                        >
+                          {t.status.replace("_", " ")}
+                        </span>
+                        <span className="text-xs uppercase text-[#56627A]">
+                          · {t.category.replace("_", " ")}
+                        </span>
+                        {ship ? (
+                          <span className="font-data text-xs text-[#0A2463]">
+                            · {ship.tracking_no}
+                          </span>
+                        ) : null}
+                      </div>
+                      {msgs[msgs.length - 1] ? (
+                        <p className="text-xs text-[#56627A] line-clamp-1">
+                          {msgs[msgs.length - 1]!.body}
+                        </p>
+                      ) : null}
+                    </div>
+
+                    <div className="flex items-center gap-2 text-xs text-[#56627A]">
+                      <MessageSquare className="h-3.5 w-3.5 text-[#0A2463]" aria-hidden="true" />
+                      <span className="tabular-nums">{msgs.length}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform duration-200 ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </button>
+
+                  {isOpen ? (
+                    <div className="border-t border-[#EEF2F8] bg-[#FAF7F0]/60 p-5 space-y-4">
+                      <div className="space-y-3">
+                        {msgs.map((m) => {
+                          const isStaff = m.author_kind === "staff" || m.author_kind === "system";
+                          return (
+                            <div
+                              key={m.id}
+                              className={`rounded-[10px] p-3.5 text-sm ${
+                                isStaff
+                                  ? "border border-[#0A2463]/15 bg-white text-[#0E1A33]"
+                                  : "bg-[#0A2463] text-white ml-4 sm:ml-10"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 text-[11px] opacity-80 mb-1">
+                                <span className="font-semibold uppercase">
+                                  {isStaff ? "Happy Men Shipping Support" : "You"}
+                                </span>
+                                <span className="font-data tabular-nums">
+                                  {m.created_at.slice(0, 16).replace("T", " ")} UTC
+                                </span>
+                              </div>
+                              <p className="whitespace-pre-line">{m.body}</p>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {t.status !== "closed" ? (
+                        <form
+                          onSubmit={(e) => handleReply(e, t.id)}
+                          className="space-y-2.5 pt-2"
+                        >
+                          {replyError ? (
+                            <AlertPanel tone="problem" title="Reply error">
+                              {replyError}
+                            </AlertPanel>
+                          ) : null}
+                          <TextareaInput
+                            rows={2}
+                            minLength={2}
+                            maxLength={2000}
+                            placeholder="Write a reply to our support team…"
+                            value={replyText}
+                            onChange={(e) => setReplyText(e.target.value)}
+                            required
+                          />
+                          <Button
+                            type="submit"
+                            variant="primary"
+                            loading={replyingId === t.id}
+                          >
+                            Send reply
+                          </Button>
+                        </form>
+                      ) : (
+                        <p className="text-xs text-[#56627A]">
+                          This ticket is closed. Open a new ticket above if you need further assistance.
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
+  );
+}
+
+export default function AccountSupportPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="space-y-4">
+          <div className="h-9 w-48 animate-pulse rounded-[8px] bg-[#0A2463]/10" />
+          <div className="h-64 animate-pulse rounded-[12px] border border-[#D8DCE6] bg-white" />
+        </div>
+      }
+    >
+      <SupportDeskInner />
+    </React.Suspense>
   );
 }

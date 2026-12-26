@@ -1,6 +1,49 @@
 import { NextResponse } from "next/server";
 import { getServiceClient } from "@hms/database";
-import { createServerSupabase } from "@/lib/supabase-server";
+import { requireAuthenticatedCustomer } from "@/lib/customer-account";
+
+export async function GET(
+  _req: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const ctx = await requireAuthenticatedCustomer();
+  if (!ctx) {
+    return NextResponse.json({ error: { code: "unauthorized", message: "Sign in required" } }, { status: 401 });
+  }
+
+  const { id } = await context.params;
+  const supabase = getServiceClient();
+
+  const [{ data: invoice }, { data: balanceRow }] = await Promise.all([
+    supabase
+      .from("invoices")
+      .select(
+        "id, number, currency, status, subtotal_minor, discount_minor, total_minor, payment_rule, due_at, issued_at, customer_id, shipment:shipments(id, tracking_no), invoice_lines(id, description, quantity, unit_minor, amount_minor)"
+      )
+      .eq("id", id)
+      .eq("customer_id", ctx.customer.id)
+      .neq("status", "draft")
+      .maybeSingle(),
+    supabase
+      .from("invoice_balances")
+      .select("invoice_id, customer_id, currency, total_minor, paid_minor, balance_minor")
+      .eq("invoice_id", id)
+      .eq("customer_id", ctx.customer.id)
+      .maybeSingle(),
+  ]);
+
+  if (!invoice) {
+    return NextResponse.json({ error: { code: "not_found", message: "Invoice not found." } }, { status: 404 });
+  }
+
+  return NextResponse.json({
+    invoice: {
+      ...invoice,
+      paid_minor: balanceRow?.paid_minor ?? 0,
+      balance_minor: balanceRow?.balance_minor ?? invoice.total_minor,
+    },
+  });
+}
 
 export async function POST(
   req: Request,
@@ -8,26 +51,32 @@ export async function POST(
 ) {
   const { id } = await context.params;
   const body = (await req.json().catch(() => ({}))) as { provider?: "stripe" | "paystack" };
-  const provider = body.provider ?? "stripe";
+  const provider = body.provider === "paystack" ? "paystack" : "stripe";
 
-  const authClient = await createServerSupabase();
-  const {
-    data: { user },
-  } = await authClient.auth.getUser();
-  if (!user) {
+  const ctx = await requireAuthenticatedCustomer();
+  if (!ctx) {
     return NextResponse.json({ error: { code: "unauthorized", message: "Sign in required" } }, { status: 401 });
   }
 
   const supabase = getServiceClient();
+  // Strict server-side ownership verification against IDOR
   const { data: balanceRow } = await supabase
     .from("invoice_balances")
-    .select("invoice_id, currency, balance_minor")
+    .select("invoice_id, customer_id, currency, balance_minor")
     .eq("invoice_id", id)
+    .eq("customer_id", ctx.customer.id)
     .maybeSingle();
 
-  if (!balanceRow || balanceRow.balance_minor <= 0) {
+  if (!balanceRow) {
     return NextResponse.json(
-      { error: { code: "not_payable", message: "Invoice is already paid or unavailable." } },
+      { error: { code: "not_found", message: "Invoice not found for your account." } },
+      { status: 404 }
+    );
+  }
+
+  if (balanceRow.balance_minor <= 0) {
+    return NextResponse.json(
+      { error: { code: "not_payable", message: "Invoice is already paid in full." } },
       { status: 400 }
     );
   }
@@ -46,7 +95,7 @@ export async function POST(
       cancel_url: `${process.env.NEXT_PUBLIC_WEB_URL ?? "http://localhost:3000"}/account/pay/${id}`,
       "line_items[0][price_data][currency]": balanceRow.currency.toLowerCase(),
       "line_items[0][price_data][unit_amount]": String(balanceRow.balance_minor),
-      "line_items[0][price_data][product_data][name]": `Happy Men Shipping Invoice`,
+      "line_items[0][price_data][product_data][name]": "Happy Men Shipping Invoice",
       "line_items[0][quantity]": "1",
       "metadata[invoice_id]": id,
     });
@@ -82,7 +131,7 @@ export async function POST(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      email: user.email ?? "customer@happymenshipping.co.uk",
+      email: ctx.user.email ?? ctx.customer.email ?? "customer@happymenshipping.co.uk",
       amount: balanceRow.balance_minor,
       currency: balanceRow.currency,
       metadata: { invoice_id: id },

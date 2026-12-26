@@ -1,101 +1,225 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { WifiOff } from "lucide-react";
 import { AlertPanel, Button, FieldLabel, TextInput } from "@hms/ui";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
+import { sanitizeRedirectPath } from "@/lib/safe-url";
 
-export default function CustomerLoginPage() {
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  missing_code: "That sign-in link was incomplete. Request a fresh link or sign in with your password.",
+  expired_link: "That sign-in or verification link has expired. Request a fresh link below.",
+  auth_callback_failed: "We could not complete sign-in from that link. Try again below.",
+};
+
+function LoginFormInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = sanitizeRedirectPath(searchParams.get("next"), "/account/shipments");
+  const urlError = searchParams.get("error");
+
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const [error, setError] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(
+    urlError ? (AUTH_ERROR_MESSAGES[urlError] ?? "Sign-in could not be completed.") : null
+  );
   const [magicSent, setMagicSent] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
+  const [magicLoading, setMagicLoading] = React.useState(false);
+  const [offline, setOffline] = React.useState(false);
+
+  React.useEffect(() => {
+    setOffline(!navigator.onLine);
+    const onOnline = () => setOffline(false);
+    const onOffline = () => setOffline(true);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
 
   async function handlePasswordLogin(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
-    setError(null);
-    const supabase = createBrowserSupabase();
-    const { error: err } = await supabase.auth.signInWithPassword({ email, password });
-    if (err) {
-      setError(err.message);
-      setLoading(false);
+    if (offline) {
+      setError("You are offline. Reconnect to the internet to sign in.");
       return;
     }
-    router.push("/account/shipments");
-    router.refresh();
+    setLoading(true);
+    setError(null);
+    try {
+      const supabase = createBrowserSupabase();
+      const { error: err } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (err) {
+        setError(err.message);
+        setLoading(false);
+        return;
+      }
+      router.push(nextPath);
+      router.refresh();
+    } catch {
+      setError("Unable to reach the authentication service. Check your connection and try again.");
+      setLoading(false);
+    }
   }
 
   async function handleMagicLink() {
-    if (!email) {
-      setError("Enter your email address first.");
+    if (!email.trim()) {
+      setError("Enter your email address first so we know where to send the sign-in link.");
       return;
     }
-    setLoading(true);
+    if (offline) {
+      setError("You are offline. Reconnect to request an email sign-in link.");
+      return;
+    }
+    setMagicLoading(true);
     setError(null);
-    const supabase = createBrowserSupabase();
-    const { error: err } = await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: `${window.location.origin}/account/shipments` },
-    });
-    setLoading(false);
-    if (err) {
-      setError(err.message);
-      return;
+    setMagicSent(false);
+    try {
+      const supabase = createBrowserSupabase();
+      const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
+      const { error: err } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: { emailRedirectTo: callbackUrl },
+      });
+      setMagicLoading(false);
+      if (err) {
+        setError(err.message);
+        return;
+      }
+      setMagicSent(true);
+    } catch {
+      setMagicLoading(false);
+      setError("Unable to send sign-in link right now. Try again shortly.");
     }
-    setMagicSent(true);
   }
 
   return (
-    <div className="mx-auto max-w-[440px] px-4 py-14">
-      <p className="font-condensed text-xs text-[#56627A]">CUSTOMER PORTAL</p>
+    <div className="mx-auto max-w-[460px] px-4 py-14">
+      <p className="font-condensed text-xs tracking-wider uppercase text-[#56627A]">
+        Customer Portal
+      </p>
       <h1 className="mt-1 font-display text-3xl text-[#0A2463]">Sign in</h1>
       <p className="mt-2 text-sm text-[#56627A]">
-        View your shipments, quotes, invoices, and saved Ghana recipients.
+        Track UK-to-Ghana shipments, accept quotes, download invoices, and manage saved Ghana recipients.
       </p>
+
+      {offline ? (
+        <div className="mt-4 flex items-center gap-2.5 rounded-[8px] border border-[#C9A24B] bg-white px-4 py-3 text-xs text-[#0E1A33]">
+          <WifiOff className="h-4 w-4 shrink-0 text-[#B3141F]" aria-hidden="true" />
+          <span>Offline — reconnect to sign in to your account.</span>
+        </div>
+      ) : null}
 
       {error ? (
         <div className="mt-4">
-          <AlertPanel tone="problem" title="Sign-in failed">
+          <AlertPanel tone="problem" title="Sign-in issue">
             {error}
           </AlertPanel>
         </div>
       ) : null}
+
       {magicSent ? (
         <div className="mt-4">
-          <AlertPanel tone="good" title="Check your email">
-            We sent a one-click sign-in link to {email}.
+          <AlertPanel tone="good" title="Check your inbox">
+            We sent a one-click sign-in link to <strong className="font-semibold">{email.trim()}</strong>.
           </AlertPanel>
         </div>
       ) : null}
 
       <form
         onSubmit={handlePasswordLogin}
-        className="mt-6 rounded-[8px] border border-[#D8DCE6] bg-white p-6 space-y-4"
+        className="mt-6 rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4 shadow-[0_14px_34px_-22px_rgba(6,21,56,0.22)]"
       >
         <div>
-          <FieldLabel htmlFor="email" required>Email</FieldLabel>
-          <TextInput id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <FieldLabel htmlFor="email" required>
+            Email address
+          </FieldLabel>
+          <TextInput
+            id="email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError(null);
+            }}
+            required
+          />
         </div>
         <div>
-          <FieldLabel htmlFor="password" required>Password</FieldLabel>
-          <TextInput id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <div className="flex items-center justify-between">
+            <FieldLabel htmlFor="password" required>
+              Password
+            </FieldLabel>
+            <Link href="/reset" className="text-xs font-medium underline text-[#0A2463] hover:text-[#B3141F]">
+              Forgot password?
+            </Link>
+          </div>
+          <TextInput
+            id="password"
+            type="password"
+            autoComplete="current-password"
+            minLength={8}
+            maxLength={128}
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (error) setError(null);
+            }}
+            required
+          />
         </div>
-        <Button type="submit" variant="primary" className="w-full" loading={loading}>
+
+        <Button
+          type="submit"
+          variant="primary"
+          className="w-full"
+          loading={loading}
+          disabled={offline || magicLoading}
+        >
           Sign in
         </Button>
-        <Button type="button" variant="outline" className="w-full" onClick={handleMagicLink} disabled={loading}>
-          Email me a sign-in link
+
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full"
+          loading={magicLoading}
+          onClick={handleMagicLink}
+          disabled={loading || offline}
+        >
+          Email me a one-click sign-in link
         </Button>
 
-        <div className="flex justify-between text-xs text-[#56627A] pt-2">
-          <Link href="/register" className="underline text-[#0A2463]">Create an account</Link>
-          <Link href="/reset" className="underline text-[#0A2463]">Reset password</Link>
+        <div className="border-t border-[#EEF2F8] pt-3 text-center text-xs text-[#56627A]">
+          New to Happy Men Shipping?{" "}
+          <Link href="/register" className="font-semibold underline text-[#0A2463] hover:text-[#B3141F]">
+            Create an account
+          </Link>
         </div>
       </form>
     </div>
+  );
+}
+
+export default function CustomerLoginPage() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="mx-auto max-w-[460px] px-4 py-14 space-y-4">
+          <div className="h-9 w-36 animate-pulse rounded-[8px] bg-[#0A2463]/10" />
+          <div className="h-72 animate-pulse rounded-[12px] border border-[#D8DCE6] bg-white" />
+        </div>
+      }
+    >
+      <LoginFormInner />
+    </React.Suspense>
   );
 }

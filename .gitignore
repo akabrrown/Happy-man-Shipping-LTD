@@ -5,8 +5,10 @@ dist
 .env
 .env.local
 .env*.local
+.neon
 *.tsbuildinfo
 .pnpm-store
 .localappdata
 playwright-report
 test-results
+.neon

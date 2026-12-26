@@ -2,46 +2,118 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { WifiOff } from "lucide-react";
 import { AlertPanel, Button, FieldLabel, TextInput } from "@hms/ui";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
 
 export default function ResetPasswordPage() {
   const [email, setEmail] = React.useState("");
   const [sent, setSent] = React.useState(false);
+  const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [offline, setOffline] = React.useState(false);
+
+  React.useEffect(() => {
+    setOffline(!navigator.onLine);
+    const onOnline = () => setOffline(false);
+    const onOffline = () => setOffline(true);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
 
   async function handleReset(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    const supabase = createBrowserSupabase();
-    const { error: err } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/account/settings`,
-    });
-    if (err) {
-      setError(err.message);
+    if (offline) {
+      setError("You are offline. Reconnect to request a password reset email.");
       return;
     }
-    setSent(true);
+    setLoading(true);
+    setError(null);
+    try {
+      const supabase = createBrowserSupabase();
+      const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+        "/account/settings?mode=recovery"
+      )}`;
+      const { error: err } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: callbackUrl,
+      });
+      setLoading(false);
+      if (err) {
+        setError(err.message);
+        return;
+      }
+      setSent(true);
+    } catch {
+      setLoading(false);
+      setError("Unable to send reset email right now. Please try again.");
+    }
   }
 
   return (
-    <div className="mx-auto max-w-[440px] px-4 py-14">
-      <h1 className="font-display text-3xl text-[#0A2463]">Reset password</h1>
+    <div className="mx-auto max-w-[460px] px-4 py-14">
+      <p className="font-condensed text-xs tracking-wider uppercase text-[#56627A]">
+        Account Recovery
+      </p>
+      <h1 className="mt-1 font-display text-3xl text-[#0A2463]">Reset password</h1>
+      <p className="mt-2 text-sm text-[#56627A]">
+        Enter the email linked to your account. We will send a single-use link that takes you directly to set a new password.
+      </p>
+
+      {offline ? (
+        <div className="mt-4 flex items-center gap-2.5 rounded-[8px] border border-[#C9A24B] bg-white px-4 py-3 text-xs text-[#0E1A33]">
+          <WifiOff className="h-4 w-4 shrink-0 text-[#B3141F]" aria-hidden="true" />
+          <span>Offline — reconnect to send recovery instructions.</span>
+        </div>
+      ) : null}
+
       {sent ? (
-        <div className="mt-6">
+        <div className="mt-6 space-y-4">
           <AlertPanel tone="good" title="Reset link sent">
-            Check {email} for your password reset instructions.
+            Check <strong className="font-semibold">{email.trim()}</strong> for your single-use password reset link. Opening it will bring you straight to your password update form.
           </AlertPanel>
+          <Link
+            href="/login"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-[6px] border border-[#D8DCE6] bg-white px-4 text-sm font-semibold text-[#0A2463] hover:bg-[#EEF2F8]"
+          >
+            Back to sign in
+          </Link>
         </div>
       ) : (
-        <form onSubmit={handleReset} className="mt-6 rounded-[8px] border border-[#D8DCE6] bg-white p-6 space-y-4">
-          {error ? <AlertPanel tone="problem" title="Error">{error}</AlertPanel> : null}
+        <form
+          onSubmit={handleReset}
+          className="mt-6 rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4 shadow-[0_14px_34px_-22px_rgba(6,21,56,0.22)]"
+        >
+          {error ? (
+            <AlertPanel tone="problem" title="Reset failed">
+              {error}
+            </AlertPanel>
+          ) : null}
           <div>
-            <FieldLabel htmlFor="reset-email" required>Email</FieldLabel>
-            <TextInput id="reset-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <FieldLabel htmlFor="reset-email" required>
+              Email address
+            </FieldLabel>
+            <TextInput
+              id="reset-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError(null);
+              }}
+              required
+            />
           </div>
-          <Button type="submit" variant="primary" className="w-full">Send reset link</Button>
-          <Link href="/login" className="block text-xs underline text-[#0A2463]">Back to sign in</Link>
+          <Button type="submit" variant="primary" className="w-full" loading={loading} disabled={offline}>
+            Send reset link
+          </Button>
+          <Link href="/login" className="block text-center text-xs font-semibold underline text-[#0A2463]">
+            Back to sign in
+          </Link>
         </form>
       )}
     </div>

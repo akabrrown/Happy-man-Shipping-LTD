@@ -69,6 +69,7 @@ export const InventoryItemInputSchema = z.object({
 
 export const CreateBookingSchema = z.object({
   quoteId: z.string().uuid().optional(),
+  recipientId: z.string().uuid().optional(),
   senderName: z.string().trim().min(2).max(120),
   senderPhone: PhoneSchema,
   senderEmail: z.string().trim().email().optional().or(z.literal("")),
@@ -151,3 +152,144 @@ export const PublicTrackResponseSchema = z.object({
   ),
 });
 export type PublicTrackResponse = z.infer<typeof PublicTrackResponseSchema>;
+
+export const PasswordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(128, "Password cannot exceed 128 characters");
+
+export const OptionalPhoneSchema = z
+  .union([PhoneSchema, z.literal("")])
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : undefined));
+
+export const UpdateCustomerProfileSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter your full name").max(120),
+  phone: OptionalPhoneSchema,
+  companyName: z
+    .string()
+    .trim()
+    .max(160)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+});
+export type UpdateCustomerProfileInput = z.infer<typeof UpdateCustomerProfileSchema>;
+
+export const SavedRecipientSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter recipient full name").max(120),
+  phone: PhoneSchema,
+  whatsapp: OptionalPhoneSchema,
+  addressLine: z.string().trim().min(3, "Enter street or house description").max(250),
+  city: z.string().trim().min(2, "Enter Ghana city or town").max(100),
+  region: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  landmark: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  digitalAddress: z
+    .string()
+    .trim()
+    .max(40)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+});
+export type SavedRecipientInput = z.infer<typeof SavedRecipientSchema>;
+
+export const SavedAddressSchema = z.object({
+  label: z
+    .string()
+    .trim()
+    .max(60)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  line1: z.string().trim().min(3, "Enter street address").max(200),
+  line2: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  city: z.string().trim().min(2, "Enter town or city").max(100),
+  region: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  postcode: z
+    .string()
+    .trim()
+    .max(20)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  country: z.enum(["GB", "GH"]).default("GB"),
+  landmark: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  digitalAddress: z
+    .string()
+    .trim()
+    .max(40)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+});
+export type SavedAddressInput = z.infer<typeof SavedAddressSchema>;
+
+export const UpdateConsentSchema = z.object({
+  channel: z.enum(["whatsapp", "sms", "email"]),
+  purpose: z.enum(["service_updates", "marketing"]).default("service_updates"),
+  granted: z.boolean(),
+});
+export type UpdateConsentInput = z.infer<typeof UpdateConsentSchema>;
+
+export const TicketCategorySchema = z.enum([
+  "delay",
+  "damage",
+  "missing_item",
+  "payment",
+  "other",
+]);
+
+export const CreateTicketSchema = z.object({
+  category: TicketCategorySchema.default("other"),
+  shipmentId: z
+    .union([z.string().uuid(), z.literal("")])
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+  message: z
+    .string()
+    .trim()
+    .min(5, "Describe the issue in at least 5 characters")
+    .max(2000, "Keep the message under 2,000 characters"),
+});
+export type CreateTicketInput = z.infer<typeof CreateTicketSchema>;
+
+export const ReplyTicketSchema = z.object({
+  message: z
+    .string()
+    .trim()
+    .min(2, "Enter a reply message")
+    .max(2000, "Keep the message under 2,000 characters"),
+});
+export type ReplyTicketInput = z.infer<typeof ReplyTicketSchema>;
+
+export const CreateDataRequestSchema = z.object({
+  kind: z.enum(["deletion", "export", "withdraw_consent", "correction"]),
+  note: z
+    .string()
+    .trim()
+    .max(1000)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+});
+export type CreateDataRequestInput = z.infer<typeof CreateDataRequestSchema>;

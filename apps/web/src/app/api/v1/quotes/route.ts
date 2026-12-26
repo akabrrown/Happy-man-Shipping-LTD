@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { CreateQuoteSchema } from "@hms/types";
 import { generateAccessToken, getServiceClient } from "@hms/database";
 import { sendEmailViaResend } from "@hms/notifications";
+import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 import { checkRateLimit, getClientIp, hashIp, verifyTurnstile } from "@/lib/security";
 
 export async function POST(req: Request) {
@@ -59,30 +60,36 @@ export async function POST(req: Request) {
   const supabase = getServiceClient();
   const { raw: accessToken, hash: accessTokenHash } = generateAccessToken();
 
-  // 1. Create or find customer snapshot
-  const { data: customer, error: custErr } = await supabase
-    .from("customers")
-    .insert({
-      kind: "guest",
-      full_name: input.contactName,
-      phone: input.contactPhone,
-      email: input.contactEmail || null,
-    })
-    .select("id")
-    .single();
+  // 1. Link to signed-in customer account if authenticated; otherwise create guest snapshot
+  const authCtx = await requireAuthenticatedCustomer();
+  let customerId: string | null = authCtx?.customer.id ?? null;
 
-  if (custErr || !customer) {
-    return NextResponse.json(
-      { error: { code: "db_error", message: "Unable to save quote request right now." } },
-      { status: 500 }
-    );
+  if (!customerId) {
+    const { data: guestCustomer, error: custErr } = await supabase
+      .from("customers")
+      .insert({
+        kind: "guest",
+        full_name: input.contactName,
+        phone: input.contactPhone,
+        email: input.contactEmail || null,
+      })
+      .select("id")
+      .single();
+
+    if (custErr || !guestCustomer) {
+      return NextResponse.json(
+        { error: { code: "db_error", message: "Unable to save quote request right now." } },
+        { status: 500 }
+      );
+    }
+    customerId = guestCustomer.id;
   }
 
   // 2. Insert quote
   const { data: quote, error: quoteErr } = await supabase
     .from("quotes")
     .insert({
-      customer_id: customer.id,
+      customer_id: customerId,
       contact_name: input.contactName,
       contact_phone: input.contactPhone,
       contact_email: input.contactEmail || null,
@@ -120,7 +127,7 @@ export async function POST(req: Request) {
 
   if (terms?.id) {
     await supabase.from("terms_acceptances").insert({
-      customer_id: customer.id,
+      customer_id: customerId,
       policy_version_id: terms.id,
       context: "quote",
       quote_id: quote.id,
@@ -132,7 +139,7 @@ export async function POST(req: Request) {
   const consentRows = [];
   if (input.whatsappOptIn) {
     consentRows.push({
-      customer_id: customer.id,
+      customer_id: customerId,
       channel: "whatsapp",
       purpose: "service_updates",
       granted: true,
@@ -142,7 +149,7 @@ export async function POST(req: Request) {
   }
   if (input.smsOptIn) {
     consentRows.push({
-      customer_id: customer.id,
+      customer_id: customerId,
       channel: "sms",
       purpose: "service_updates",
       granted: true,

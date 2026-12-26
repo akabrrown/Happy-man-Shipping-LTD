@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServiceClient, hashAccessToken } from "@hms/database";
+import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 
 export async function POST(
   req: Request,
@@ -8,17 +9,34 @@ export async function POST(
   const { id } = await context.params;
   const body = (await req.json().catch(() => ({}))) as { token?: string };
   const token = body.token ?? req.headers.get("x-guest-token");
-  if (!token) {
-    return NextResponse.json({ error: { code: "unauthorized", message: "Missing booking token" } }, { status: 401 });
-  }
 
   const supabase = getServiceClient();
-  const { data: booking } = await supabase
-    .from("bookings")
-    .select("id")
-    .eq("id", id)
-    .eq("guest_token_hash", hashAccessToken(token))
-    .maybeSingle();
+  let booking: { id: string } | null = null;
+
+  if (token) {
+    const { data } = await supabase
+      .from("bookings")
+      .select("id")
+      .eq("id", id)
+      .eq("guest_token_hash", hashAccessToken(token))
+      .maybeSingle();
+    booking = data;
+  } else {
+    const ctx = await requireAuthenticatedCustomer();
+    if (!ctx) {
+      return NextResponse.json(
+        { error: { code: "unauthorized", message: "Sign in or provide booking token" } },
+        { status: 401 }
+      );
+    }
+    const { data } = await supabase
+      .from("bookings")
+      .select("id")
+      .eq("id", id)
+      .eq("customer_id", ctx.customer.id)
+      .maybeSingle();
+    booking = data;
+  }
 
   if (!booking) {
     return NextResponse.json({ error: { code: "not_found", message: "Booking not found" } }, { status: 404 });

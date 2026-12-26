@@ -31,13 +31,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <head>
         <link rel="preload" as="image" href="/logo.webp" type="image/webp" />
-        <link
-          rel="preload"
-          as="image"
-          href="/images/uk-warehouse.webp"
-          type="image/webp"
-          fetchPriority="high"
-        />
       </head>
       <body className="min-h-screen flex flex-col bg-[#FAF7F0] text-[#0E1A33] pb-24 md:pb-0">
         <a

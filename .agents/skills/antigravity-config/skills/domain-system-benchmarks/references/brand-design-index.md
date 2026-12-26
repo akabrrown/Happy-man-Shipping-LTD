@@ -1,0 +1,14 @@
+# Brand Design System Index (All 134 Verified `awesome-design-md` Specs)
+
+Verified index of all **134** brand design system directories located in `awesome-design-md-main/design-md/<brand>/DESIGN.md`. When building or auditing a system, pick 2–3 peers matching your domain to benchmark visual restraint, spacing rhythm, typography contrast, and surface hierarchy.
+
+| Category | Verified Brand Specs (`design-md/` folder names) | Best Matched System Verticals |
+|---|---|---|
+| **AI Platforms, Copilots & Generative Media (21)** | `anthropic`, `character`, `claude`, `cohere`, `deepseek`, `elevenlabs`, `gemini`, `huggingface`, `langchain`, `midjourney`, `minimax`, `mistral.ai`, `nvidia`, `ollama`, `openai`, `perplexity`, `replicate`, `runwayml`, `suno`, `together.ai`, `x.ai` | AI Chatbots, Copilots, Voice/Audio, Image/Video Studios, Inference Consoles |
+| **Developer Tools, Cloud Infra, DBs & Frameworks (35)** | `bitbucket`, `circleci`, `clickhouse`, `composio`, `cursor`, `databricks`, `docker`, `expo`, `gitbook`, `github`, `gitlab`, `hashicorp`, `jenkins`, `mintlify`, `mongodb`, `netlify`, `nuxt`, `opencode.ai`, `planetscale`, `posthog`, `prisma`, `replit`, `resend`, `retool`, `sanity`, `sentry`, `storybook`, `supabase`, `svelte`, `tailwindcss`, `v0`, `vercel`, `vite`, `voltagent`, `warp` | IDEs, Cloud Consoles, Observability Dashboards, Docs Portals, SDK/API Platforms |
+| **B2B SaaS, Productivity, Collaboration & Enterprise (32)** | `airtable`, `algolia`, `arc`, `basecamp`, `cal`, `clay`, `deloitte`, `dribbble`, `figma`, `framer`, `gamma`, `ibm`, `intercom`, `linear.app`, `loom`, `lovable`, `mckinsey`, `miro`, `mixpanel`, `monday`, `notion`, `oracle`, `palantir`, `raycast`, `sap`, `sketch`, `slack`, `snowflake`, `superhuman`, `todoist`, `webflow`, `zapier` | Workspaces, CRMs, Analytics, Scheduling, Workflow Automation, Design Tools |
+| **Fintech, Payments, Crypto & Personal Finance (14)** | `1win`, `binance`, `chase`, `coinbase`, `kraken`, `mastercard`, `mercury`, `nerdwallet`, `paypal`, `ramp`, `revolut`, `squareup`, `stripe`, `wise` | Payment Gateways, Banking, Treasury, Exchanges, Wallets, Lending/Billing |
+| **E-Commerce, Consumer Mobility, Hardware & Luxury (24)** | `airbnb`, `apple`, `bmw`, `bmw-m`, `bugatti`, `dell-1996`, `dji`, `ferrari`, `hp`, `jobright`, `lamborghini`, `mydealz`, `nike`, `nintendo-2001`, `oura`, `playstation`, `renault`, `shopify`, `spacex`, `starbucks`, `tesla`, `uber`, `vodafone`, `ysl` | Stores, Marketplaces, Booking, Hardware Configurators, Wearables/IoT, Luxury |
+| **Media, News, Publishing & Social Platforms (8)** | `aljazeera`, `ghost`, `meta`, `pinterest`, `spotify`, `theverge`, `threads`, `wired` | Publications, Feeds, Creator Publishing, Audio/Music & Discovery Streams |
+
+**Verification Total:** `21 + 35 + 32 + 14 + 24 + 8 = 134` verified brand specs matching `awesome-design-md-main/design-md/`.

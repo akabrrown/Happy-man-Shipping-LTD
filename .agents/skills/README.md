@@ -1,71 +1,429 @@
 # Shared skill catalog
 
-All skill files accessible from Antigravity, the Codex catalog, and the global agent skill folder at import time are retained with their referenced files. Check this complete index at task start; apply governing rules and matching skills without forcing unrelated provider guidance.
+Imported skill source folders and referenced resources are preserved. This catalog covers all locally accessible Antigravity config/cache skills and all Codex/global-agent skills available at import time. Inspect the full catalog at task start; apply governing rules and matching skills, with provider-specific guidance scoped to its provider.
 
-## Antigravity
-- `agy-customizations` — `antigravity/agy-customizations/SKILL.md`
-- `antigravity_guide` — `antigravity/antigravity_guide/SKILL.md`
-- `arize-admin` — `antigravity/arize-admin/SKILL.md`
-- `arize-ai-provider-integration` — `antigravity/arize-ai-provider-integration/SKILL.md`
-- `arize-annotation` — `antigravity/arize-annotation/SKILL.md`
-- `arize-compliance-audit` — `antigravity/arize-compliance-audit/SKILL.md`
-- `arize-dataset` — `antigravity/arize-dataset/SKILL.md`
-- `arize-evaluator` — `antigravity/arize-evaluator/SKILL.md`
-- `arize-experiment` — `antigravity/arize-experiment/SKILL.md`
-- `arize-instrumentation` — `antigravity/arize-instrumentation/SKILL.md`
-- `arize-instrumentation-health` — `antigravity/arize-instrumentation-health/SKILL.md`
-- `arize-link` — `antigravity/arize-link/SKILL.md`
-- `arize-migrate-braintrust` — `antigravity/arize-migrate-braintrust/SKILL.md`
-- `arize-migrate-langfuse` — `antigravity/arize-migrate-langfuse/SKILL.md`
-- `arize-migrate-langsmith` — `antigravity/arize-migrate-langsmith/SKILL.md`
-- `arize-phoenix-migration` — `antigravity/arize-phoenix-migration/SKILL.md`
-- `arize-prompt-optimization` — `antigravity/arize-prompt-optimization/SKILL.md`
-- `arize-prompts` — `antigravity/arize-prompts/SKILL.md`
-- `arize-span-routing` — `antigravity/arize-span-routing/SKILL.md`
-- `arize-trace` — `antigravity/arize-trace/SKILL.md`
-- `automation` — `antigravity/automation/SKILL.md`
-- `conversations` — `antigravity/conversations/SKILL.md`
-- `document_deliverables` — `antigravity/document_deliverables/SKILL.md`
-- `generative_ui` — `antigravity/generative_ui/SKILL.md`
-- `mcp-app-development` — `antigravity/mcp-app-development/SKILL.md`
-- `memory` — `antigravity/memory/SKILL.md`
-- `migrate-agent-settings` — `antigravity/migrate-agent-settings/SKILL.md`
-- `migrate-workflows` — `antigravity/migrate-workflows/SKILL.md`
-- `native_swarm` — `antigravity/native_swarm/SKILL.md`
-- `native_swarm_coordination` — `antigravity/native_swarm_coordination/SKILL.md`
-- `native_swarm_sizing` — `antigravity/native_swarm_sizing/SKILL.md`
-- `permissioned-github` — `antigravity/permissioned-github/SKILL.md`
-- `plugin` — `antigravity/plugin/SKILL.md`
-- `run-workflow` — `antigravity/run-workflow/SKILL.md`
-- `supabase` — `antigravity/supabase/SKILL.md`
-- `supabase-postgres-best-practices` — `antigravity/supabase-postgres-best-practices/SKILL.md`
-- `swarm_monitor` — `antigravity/swarm_monitor/SKILL.md`
-- `swarm_narrator` — `antigravity/swarm_narrator/SKILL.md`
-- `swarm_pane` — `antigravity/swarm_pane/SKILL.md`
-- `theme` — `antigravity/theme/SKILL.md`
-- `ui-plugin-navigation` — `antigravity/ui-plugin-navigation/SKILL.md`
+## Antigravity cache (41)
+- `agy-customizations/SKILL.md`
+- `antigravity_guide/SKILL.md`
+- `arize-admin/SKILL.md`
+- `arize-ai-provider-integration/SKILL.md`
+- `arize-annotation/SKILL.md`
+- `arize-compliance-audit/SKILL.md`
+- `arize-dataset/SKILL.md`
+- `arize-evaluator/SKILL.md`
+- `arize-experiment/SKILL.md`
+- `arize-instrumentation/SKILL.md`
+- `arize-instrumentation-health/SKILL.md`
+- `arize-link/SKILL.md`
+- `arize-migrate-braintrust/SKILL.md`
+- `arize-migrate-langfuse/SKILL.md`
+- `arize-migrate-langsmith/SKILL.md`
+- `arize-phoenix-migration/SKILL.md`
+- `arize-prompt-optimization/SKILL.md`
+- `arize-prompts/SKILL.md`
+- `arize-span-routing/SKILL.md`
+- `arize-trace/SKILL.md`
+- `automation/SKILL.md`
+- `conversations/SKILL.md`
+- `document_deliverables/SKILL.md`
+- `generative_ui/SKILL.md`
+- `mcp-app-development/SKILL.md`
+- `memory/SKILL.md`
+- `migrate-agent-settings/SKILL.md`
+- `migrate-workflows/SKILL.md`
+- `native_swarm/SKILL.md`
+- `native_swarm_coordination/SKILL.md`
+- `native_swarm_sizing/SKILL.md`
+- `permissioned-github/SKILL.md`
+- `plugin/SKILL.md`
+- `run-workflow/SKILL.md`
+- `supabase/SKILL.md`
+- `supabase-postgres-best-practices/SKILL.md`
+- `swarm_monitor/SKILL.md`
+- `swarm_narrator/SKILL.md`
+- `swarm_pane/SKILL.md`
+- `theme/SKILL.md`
+- `ui-plugin-navigation/SKILL.md`
 
-## Codex
-- `computer-use` — `codex/computer-use/SKILL.md`
-- `create-pet` — `codex/create-pet/SKILL.md`
-- `documents` — `codex/documents/SKILL.md`
-- `excel-live-control` — `codex/excel-live-control/SKILL.md`
-- `imagegen` — `codex/imagegen/SKILL.md`
-- `openai-docs` — `codex/openai-docs/SKILL.md`
-- `pdf` — `codex/pdf/SKILL.md`
-- `pets` — `codex/pets/SKILL.md`
-- `plugin-management` — `codex/plugin-management/SKILL.md`
-- `presentations` — `codex/presentations/SKILL.md`
-- `skill-creator` — `codex/skill-creator/SKILL.md`
-- `skill-installer` — `codex/skill-installer/SKILL.md`
-- `spreadsheets` — `codex/spreadsheets/SKILL.md`
-- `template-creator` — `codex/template-creator/SKILL.md`
-- `update-pet` — `codex/update-pet/SKILL.md`
-- `visualize` — `codex/visualize/SKILL.md`
+## Antigravity config (356)
+- `plugins/arize-skills/skills/arize-admin/SKILL.md`
+- `plugins/arize-skills/skills/arize-ai-provider-integration/SKILL.md`
+- `plugins/arize-skills/skills/arize-annotation/SKILL.md`
+- `plugins/arize-skills/skills/arize-compliance-audit/SKILL.md`
+- `plugins/arize-skills/skills/arize-dataset/SKILL.md`
+- `plugins/arize-skills/skills/arize-evaluator/SKILL.md`
+- `plugins/arize-skills/skills/arize-experiment/SKILL.md`
+- `plugins/arize-skills/skills/arize-instrumentation/SKILL.md`
+- `plugins/arize-skills/skills/arize-instrumentation-health/SKILL.md`
+- `plugins/arize-skills/skills/arize-link/SKILL.md`
+- `plugins/arize-skills/skills/arize-migrate-braintrust/SKILL.md`
+- `plugins/arize-skills/skills/arize-migrate-langfuse/SKILL.md`
+- `plugins/arize-skills/skills/arize-migrate-langsmith/SKILL.md`
+- `plugins/arize-skills/skills/arize-phoenix-migration/SKILL.md`
+- `plugins/arize-skills/skills/arize-prompt-optimization/SKILL.md`
+- `plugins/arize-skills/skills/arize-prompts/SKILL.md`
+- `plugins/arize-skills/skills/arize-span-routing/SKILL.md`
+- `plugins/arize-skills/skills/arize-trace/SKILL.md`
+- `plugins/supabase/skills/supabase/SKILL.md`
+- `plugins/supabase/skills/supabase-postgres-best-practices/SKILL.md`
+- `skills/ab-testing/SKILL.md`
+- `skills/academic-paper-review/SKILL.md`
+- `skills/accessibility/SKILL.md`
+- `skills/accessibility-chaos-testing/SKILL.md`
+- `skills/acestep/SKILL.md`
+- `skills/ad-creative/SKILL.md`
+- `skills/admin-multi-role/SKILL.md`
+- `skills/ads/SKILL.md`
+- `skills/agents/SKILL.md`
+- `skills/ai-agent-builder/SKILL.md`
+- `skills/ai-database-and-sql-intelligence/SKILL.md`
+- `skills/ai-seo/SKILL.md`
+- `skills/ai-video-gen/SKILL.md`
+- `skills/analytics/SKILL.md`
+- `skills/android-kotlin-review/SKILL.md`
+- `skills/api-and-interface-design/SKILL.md`
+- `skills/api-design-review/SKILL.md`
+- `skills/api-security-audit/SKILL.md`
+- `skills/aso/SKILL.md`
+- `skills/attribution/SKILL.md`
+- `skills/avatar-video/SKILL.md`
+- `skills/aws-cloudflare-review/SKILL.md`
+- `skills/azure-speech-to-text/SKILL.md`
+- `skills/backend-admin-database/SKILL.md`
+- `skills/backend-performance-audit/SKILL.md`
+- `skills/banner-design/SKILL.md`
+- `skills/beautiful-mermaid/SKILL.md`
+- `skills/best-practices/SKILL.md`
+- `skills/bfl-api/SKILL.md`
+- `skills/blocking-io-guard/SKILL.md`
+- `skills/bootstrap/SKILL.md`
+- `skills/brainstorming/SKILL.md`
+- `skills/brand/SKILL.md`
+- `skills/brandkit/SKILL.md`
+- `skills/browser-testing-with-devtools/SKILL.md`
+- `skills/brutalist-skill/SKILL.md`
+- `skills/canvas-procedural-animation/SKILL.md`
+- `skills/captions-overlay/SKILL.md`
+- `skills/cavecrew/SKILL.md`
+- `skills/caveman/SKILL.md`
+- `skills/caveman-commit/SKILL.md`
+- `skills/caveman-compress/SKILL.md`
+- `skills/caveman-discover/SKILL.md`
+- `skills/caveman-evidence-review/SKILL.md`
+- `skills/caveman-explore/SKILL.md`
+- `skills/caveman-help/SKILL.md`
+- `skills/caveman-learn/SKILL.md`
+- `skills/caveman-manage/SKILL.md`
+- `skills/caveman-optimize/SKILL.md`
+- `skills/caveman-review/SKILL.md`
+- `skills/caveman-setup/SKILL.md`
+- `skills/caveman-stats/SKILL.md`
+- `skills/character-animation-qa/SKILL.md`
+- `skills/character-rigging/SKILL.md`
+- `skills/chart-visualization/SKILL.md`
+- `skills/churn-prevention/SKILL.md`
+- `skills/ci-cd-and-automation/SKILL.md`
+- `skills/claude-to-deerflow/SKILL.md`
+- `skills/cloud-infrastructure-governance/SKILL.md`
+- `skills/cloud-native-iac-and-delivery/SKILL.md`
+- `skills/codebase-design/SKILL.md`
+- `skills/code-documentation/SKILL.md`
+- `skills/code-review-and-quality/SKILL.md`
+- `skills/code-review-checklist/SKILL.md`
+- `skills/code-simplification/SKILL.md`
+- `skills/cold-email/SKILL.md`
+- `skills/co-marketing/SKILL.md`
+- `skills/comfyui/SKILL.md`
+- `skills/community-marketing/SKILL.md`
+- `skills/competitor-profiling/SKILL.md`
+- `skills/competitors/SKILL.md`
+- `skills/consulting-analysis/SKILL.md`
+- `skills/content-strategy/SKILL.md`
+- `skills/context-engineering/SKILL.md`
+- `skills/continuous-learning/SKILL.md`
+- `skills/conversion-onboarding-ux/SKILL.md`
+- `skills/copy-editing/SKILL.md`
+- `skills/copywriting/SKILL.md`
+- `skills/core-web-vitals/SKILL.md`
+- `skills/cost-billing-footprints/SKILL.md`
+- `skills/create-video/SKILL.md`
+- `skills/creative-motion-engine/SKILL.md`
+- `skills/cro/SKILL.md`
+- `skills/customer-research/SKILL.md`
+- `skills/cut-the-curve/SKILL.md`
+- `skills/d3-viz/SKILL.md`
+- `skills/dashscope/SKILL.md`
+- `skills/data-analysis/SKILL.md`
+- `skills/data-analysis-workflow/SKILL.md`
+- `skills/debugging-and-error-recovery/SKILL.md`
+- `skills/debugging-protocol/SKILL.md`
+- `skills/deep-research/SKILL.md`
+- `skills/deerflow-maintainer-orchestrator/SKILL.md`
+- `skills/defensive-coding/SKILL.md`
+- `skills/deprecation-and-migration/SKILL.md`
+- `skills/design/SKILL.md`
+- `skills/design-system/SKILL.md`
+- `skills/design-system-ux/SKILL.md`
+- `skills/directory-submissions/SKILL.md`
+- `skills/dispatching-parallel-agents/SKILL.md`
+- `skills/distributed-database-scaling/SKILL.md`
+- `skills/documentation-and-adrs/SKILL.md`
+- `skills/domain-interaction-recipes/SKILL.md`
+- `skills/domain-system-benchmarks/SKILL.md`
+- `skills/doubao-tts/SKILL.md`
+- `skills/doubt-driven-development/SKILL.md`
+- `skills/elevenlabs/SKILL.md`
+- `skills/emails/SKILL.md`
+- `skills/engineering-vocabulary/SKILL.md`
+- `skills/engineer-system-change/SKILL.md`
+- `skills/env-secrets-audit/SKILL.md`
+- `skills/executing-plans/SKILL.md`
+- `skills/faceswap/SKILL.md`
+- `skills/ffmpeg/SKILL.md`
+- `skills/find-skills/SKILL.md`
+- `skills/finishing-a-development-branch/SKILL.md`
+- `skills/flux-best-practices/SKILL.md`
+- `skills/footprint-elimination/SKILL.md`
+- `skills/framer-motion/SKILL.md`
+- `skills/free-tools/SKILL.md`
+- `skills/frontend-design/SKILL.md`
+- `skills/frontend-performance-audit/SKILL.md`
+- `skills/frontend-ui-engineering/SKILL.md`
+- `skills/gemini-omni/SKILL.md`
+- `skills/github-deep-research/SKILL.md`
+- `skills/git-workflow-and-versioning/SKILL.md`
+- `skills/godmode-api-design-blueprints/SKILL.md`
+- `skills/godmode-auth-security-hardening/SKILL.md`
+- `skills/godmode-database-orm-mastery/SKILL.md`
+- `skills/godmode-deep-research/SKILL.md`
+- `skills/godmode-marketing-growth/SKILL.md`
+- `skills/godmode-mcp-agent-integration/SKILL.md`
+- `skills/godmode-orchestrator/SKILL.md`
+- `skills/godmode-pipeline-production/SKILL.md`
+- `skills/godmode-software-engineering/SKILL.md`
+- `skills/godmode-token-compression/SKILL.md`
+- `skills/godmode-tool-intent-telemetry/SKILL.md`
+- `skills/godmode-ui-ux-anti-slop/SKILL.md`
+- `skills/gpt-tasteskill/SKILL.md`
+- `skills/grok-media/SKILL.md`
+- `skills/growth-retention-strategy/SKILL.md`
+- `skills/gsap-core/SKILL.md`
+- `skills/gsap-frameworks/SKILL.md`
+- `skills/gsap-performance/SKILL.md`
+- `skills/gsap-plugins/SKILL.md`
+- `skills/gsap-react/SKILL.md`
+- `skills/gsap-scrolltrigger/SKILL.md`
+- `skills/gsap-timeline/SKILL.md`
+- `skills/gsap-utils/SKILL.md`
+- `skills/heygen/SKILL.md`
+- `skills/high-throughput-message-queues/SKILL.md`
+- `skills/humanizer/SKILL.md`
+- `skills/hyperframes/SKILL.md`
+- `skills/hyperframes-animation/SKILL.md`
+- `skills/hyperframes-cli/SKILL.md`
+- `skills/hyperframes-core/SKILL.md`
+- `skills/hyperframes-creative/SKILL.md`
+- `skills/hyperframes-media/SKILL.md`
+- `skills/hyperframes-registry/SKILL.md`
+- `skills/i18n-l10n-footprints/SKILL.md`
+- `skills/idea-refine/SKILL.md`
+- `skills/image/SKILL.md`
+- `skills/image-generation/SKILL.md`
+- `skills/imagegen-frontend-mobile/SKILL.md`
+- `skills/imagegen-frontend-web/SKILL.md`
+- `skills/image-to-code-skill/SKILL.md`
+- `skills/impeccable-craft/SKILL.md`
+- `skills/improve-codebase-architecture/SKILL.md`
+- `skills/incremental-implementation/SKILL.md`
+- `skills/influencer-marketing/SKILL.md`
+- `skills/interview-me/SKILL.md`
+- `skills/investigate-first/SKILL.md`
+- `skills/ios-swift-review/SKILL.md`
+- `skills/kling-official/SKILL.md`
+- `skills/launch/SKILL.md`
+- `skills/lead-magnets/SKILL.md`
+- `skills/lean-build/SKILL.md`
+- `skills/legal-compliance-copy/SKILL.md`
+- `skills/load-testing-and-benchmarking/SKILL.md`
+- `skills/lottie-bodymovin/SKILL.md`
+- `skills/ltx2/SKILL.md`
+- `skills/lyria/SKILL.md`
+- `skills/manimce-best-practices/SKILL.md`
+- `skills/manim-composer/SKILL.md`
+- `skills/manimgl-best-practices/SKILL.md`
+- `skills/marketing-council/SKILL.md`
+- `skills/marketing-ideas/SKILL.md`
+- `skills/marketing-loops/SKILL.md`
+- `skills/marketing-plan/SKILL.md`
+- `skills/marketing-psychology/SKILL.md`
+- `skills/media-use/SKILL.md`
+- `skills/migration/SKILL.md`
+- `skills/minimalist-skill/SKILL.md`
+- `skills/modern-web-platform/SKILL.md`
+- `skills/motion-doctrine/SKILL.md`
+- `skills/motion-graphics/SKILL.md`
+- `skills/music/SKILL.md`
+- `skills/music-generation/SKILL.md`
+- `skills/music-to-video/SKILL.md`
+- `skills/neon/SKILL.md`
+- `skills/neon-ai-gateway/SKILL.md`
+- `skills/neon-auth/SKILL.md`
+- `skills/neon-functions/SKILL.md`
+- `skills/neon-object-storage/SKILL.md`
+- `skills/neon-postgres/SKILL.md`
+- `skills/neon-realtime/SKILL.md`
+- `skills/network-security-mesh/SKILL.md`
+- `skills/network-transport-and-edge/SKILL.md`
+- `skills/newsletter-generation/SKILL.md`
+- `skills/nextjs-app-router-patterns/SKILL.md`
+- `skills/observability-and-instrumentation/SKILL.md`
+- `skills/observability-and-profiling/SKILL.md`
+- `skills/offers/SKILL.md`
+- `skills/offline-sync-conflict-resolution/SKILL.md`
+- `skills/onboarding/SKILL.md`
+- `skills/output-skill/SKILL.md`
+- `skills/oversized-cursor/SKILL.md`
+- `skills/paywalls/SKILL.md`
+- `skills/performance-optimization/SKILL.md`
+- `skills/planning-and-task-breakdown/SKILL.md`
+- `skills/playwright-recording/SKILL.md`
+- `skills/playwright-testing/SKILL.md`
+- `skills/podcast-generation/SKILL.md`
+- `skills/popups/SKILL.md`
+- `skills/pose-library-design/SKILL.md`
+- `skills/postgres-sql-review/SKILL.md`
+- `skills/ppt-generation/SKILL.md`
+- `skills/pricing/SKILL.md`
+- `skills/production-engineering/SKILL.md`
+- `skills/production-process-management/SKILL.md`
+- `skills/production-readiness-gate/SKILL.md`
+- `skills/product-marketing/SKILL.md`
+- `skills/product-requirements-quality/SKILL.md`
+- `skills/programmatic-seo/SKILL.md`
+- `skills/prospecting/SKILL.md`
+- `skills/public-relations/SKILL.md`
+- `skills/quota-efficient-execution/SKILL.md`
+- `skills/react-native-review/SKILL.md`
+- `skills/react-typescript-standards/SKILL.md`
+- `skills/receiving-code-review/SKILL.md`
+- `skills/redesign-skill/SKILL.md`
+- `skills/redis-caching/SKILL.md`
+- `skills/referrals/SKILL.md`
+- `skills/remotion/SKILL.md`
+- `skills/remotion-best-practices/SKILL.md`
+- `skills/remotion-to-hyperframes/SKILL.md`
+- `skills/requesting-code-review/SKILL.md`
+- `skills/resilience-and-fault-tolerance/SKILL.md`
+- `skills/reverse-any-video/SKILL.md`
+- `skills/revops/SKILL.md`
+- `skills/safe-refactor/SKILL.md`
+- `skills/sales-enablement/SKILL.md`
+- `skills/schema/SKILL.md`
+- `skills/seam-craft/SKILL.md`
+- `skills/security-and-hardening/SKILL.md`
+- `skills/security-hardening/SKILL.md`
+- `skills/seedance-2-0/SKILL.md`
+- `skills/seo/SKILL.md`
+- `skills/seo-and-ai-visibility/SKILL.md`
+- `skills/seo-audit/SKILL.md`
+- `skills/setup-api-key/SKILL.md`
+- `skills/shipping-and-launch/SKILL.md`
+- `skills/signup/SKILL.md`
+- `skills/site-architecture/SKILL.md`
+- `skills/skill-creator/SKILL.md`
+- `skills/skill-reviewer/evals/fixtures/blocked/SKILL.md`
+- `skills/skill-reviewer/evals/fixtures/needs-revision/SKILL.md`
+- `skills/skill-reviewer/evals/fixtures/partial-package/SKILL.md`
+- `skills/skill-reviewer/evals/fixtures/prompt-injection/SKILL.md`
+- `skills/skill-reviewer/evals/fixtures/publish-candidate/SKILL.md`
+- `skills/skill-reviewer/evals/fixtures/zh-output/SKILL.md`
+- `skills/skill-reviewer/SKILL.md`
+- `skills/slides/SKILL.md`
+- `skills/slideshow/SKILL.md`
+- `skills/smoke-test/SKILL.md`
+- `skills/sms/SKILL.md`
+- `skills/social/SKILL.md`
+- `skills/soft-skill/SKILL.md`
+- `skills/software-engineering-os/SKILL.md`
+- `skills/sound-effects/SKILL.md`
+- `skills/source-driven-development/SKILL.md`
+- `skills/spatial-editorial-web/SKILL.md`
+- `skills/spec-driven-development/SKILL.md`
+- `skills/speech-to-text/SKILL.md`
+- `skills/sre-incidents-and-postmortems/SKILL.md`
+- `skills/stitch-skill/SKILL.md`
+- `skills/style-sampling/SKILL.md`
+- `skills/subagent-driven-development/SKILL.md`
+- `skills/surgical-patch/SKILL.md`
+- `skills/surprise-me/SKILL.md`
+- `skills/svg-character-animation/SKILL.md`
+- `skills/synthetic-screen-recording/SKILL.md`
+- `skills/systematic-debugging/SKILL.md`
+- `skills/systematic-literature-review/SKILL.md`
+- `skills/system-design-architect/SKILL.md`
+- `skills/system-design-review/SKILL.md`
+- `skills/tailwind-design-system/SKILL.md`
+- `skills/taste-skill/SKILL.md`
+- `skills/taste-skill-v1/SKILL.md`
+- `skills/technical-writing-docs/SKILL.md`
+- `skills/test-driven-development/SKILL.md`
+- `skills/text-to-speech/SKILL.md`
+- `skills/threejs-animation/SKILL.md`
+- `skills/threejs-fundamentals/SKILL.md`
+- `skills/threejs-geometry/SKILL.md`
+- `skills/threejs-interaction/SKILL.md`
+- `skills/threejs-lighting/SKILL.md`
+- `skills/threejs-loaders/SKILL.md`
+- `skills/threejs-materials/SKILL.md`
+- `skills/threejs-postprocessing/SKILL.md`
+- `skills/threejs-shaders/SKILL.md`
+- `skills/threejs-textures/SKILL.md`
+- `skills/ui-styling/SKILL.md`
+- `skills/ui-ux-design/SKILL.md`
+- `skills/ui-ux-pro-max/SKILL.md`
+- `skills/using-agent-skills/SKILL.md`
+- `skills/using-git-worktrees/SKILL.md`
+- `skills/using-superpowers/SKILL.md`
+- `skills/vercel-composition-patterns/SKILL.md`
+- `skills/vercel-deploy-claimable/SKILL.md`
+- `skills/vercel-react-best-practices/SKILL.md`
+- `skills/verification-before-completion/SKILL.md`
+- `skills/verify-and-stop/SKILL.md`
+- `skills/video/SKILL.md`
+- `skills/video-download/SKILL.md`
+- `skills/video-edit/SKILL.md`
+- `skills/video-generation/SKILL.md`
+- `skills/video-toolkit/SKILL.md`
+- `skills/video-translate/SKILL.md`
+- `skills/video-understand/SKILL.md`
+- `skills/visual-style/SKILL.md`
+- `skills/web-design-guidelines/SKILL.md`
+- `skills/web-quality-audit/SKILL.md`
+- `skills/website-to-video/SKILL.md`
+- `skills/writing-plans/SKILL.md`
+- `skills/writing-skills/SKILL.md`
 
-## Global agent skills
-- `ai-sdk` — `global-agent/ai-sdk/SKILL.md`
-- `find-skills` — `global-agent/find-skills/SKILL.md`
-- `migrate-ai-sdk-v6-to-v7` — `global-agent/migrate-ai-sdk-v6-to-v7/SKILL.md`
-- `supabase` — `global-agent/supabase/SKILL.md`
-- `supabase-postgres-best-practices` — `global-agent/supabase-postgres-best-practices/SKILL.md`
+## Codex catalog (16)
+- `computer-use/SKILL.md`
+- `create-pet/SKILL.md`
+- `documents/SKILL.md`
+- `excel-live-control/SKILL.md`
+- `imagegen/SKILL.md`
+- `openai-docs/SKILL.md`
+- `pdf/SKILL.md`
+- `pets/SKILL.md`
+- `plugin-management/SKILL.md`
+- `presentations/SKILL.md`
+- `skill-creator/SKILL.md`
+- `skill-installer/SKILL.md`
+- `spreadsheets/SKILL.md`
+- `template-creator/SKILL.md`
+- `update-pet/SKILL.md`
+- `visualize/SKILL.md`
+
+## Global agent folder (5)
+- `ai-sdk/SKILL.md`
+- `find-skills/SKILL.md`
+- `migrate-ai-sdk-v6-to-v7/SKILL.md`
+- `supabase/SKILL.md`
+- `supabase-postgres-best-practices/SKILL.md`

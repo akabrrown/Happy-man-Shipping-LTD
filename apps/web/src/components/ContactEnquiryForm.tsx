@@ -67,7 +67,7 @@ export function ContactEnquiryForm() {
         {sent ? (
           <div className="mt-5">
             <AlertPanel tone="good" title="Message sent">
-              Thank you. Our team will respond during office hours (Monâ€“Sat, 8:00amâ€“5:00pm).
+              Thank you. Our team will respond during office hours (Mon–Sat, 8:00am–5:00pm).
             </AlertPanel>
           </div>
         ) : null}

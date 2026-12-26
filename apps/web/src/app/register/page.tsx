@@ -48,7 +48,7 @@ export default function CustomerRegisterPage() {
     }
     const pwCheck = PasswordSchema.safeParse(password);
     if (!pwCheck.success) {
-      setError(pwCheck.error.issues[0]?.message ?? "Enter a valid password (8â€“128 characters).");
+      setError(pwCheck.error.issues[0]?.message ?? "Enter a valid password (8–128 characters).");
       return;
     }
     if (password !== confirmPassword) {
@@ -104,7 +104,7 @@ export default function CustomerRegisterPage() {
       {offline ? (
         <div className="mt-4 flex items-center gap-2.5 rounded-[8px] border border-[#C9A24B] bg-white px-4 py-3 text-xs text-[#0E1A33]">
           <WifiOff className="h-4 w-4 shrink-0 text-[#B3141F]" aria-hidden="true" />
-          <span>Offline â€” reconnect to register.</span>
+          <span>Offline — reconnect to register.</span>
         </div>
       ) : null}
 
@@ -183,7 +183,7 @@ export default function CustomerRegisterPage() {
 
           <div>
             <FieldLabel htmlFor="password" required>
-              Password (8â€“128 characters)
+              Password (8–128 characters)
             </FieldLabel>
             <TextInput
               id="password"

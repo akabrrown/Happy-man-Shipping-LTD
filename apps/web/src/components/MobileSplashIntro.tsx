@@ -3,12 +3,13 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 
-const SPLASH_SEEN_KEY = "hms_splash_seen_v1";
+const SPLASH_LAST_SEEN_KEY = "hms_splash_last_seen_v1";
+const SPLASH_COOLDOWN_MS = 30 * 60 * 1000; // Replay after 30 minutes of inactivity
 
 /**
- * Plays the cinematic 9:16 mobile splash screen once per session
- * on small screens only (< 768px), then smoothly fades out to reveal the page.
- * Also dismissible immediately on tap.
+ * Plays the cinematic 9:16 mobile splash screen on first mobile visit
+ * and again after 30 minutes of inactivity (< 768px only), while skipping
+ * immediate refreshes and in-app navigation. Dismissible immediately on tap.
  */
 export function MobileSplashIntro() {
   const pathname = usePathname();
@@ -19,11 +20,16 @@ export function MobileSplashIntro() {
     if (typeof window === "undefined") return;
     if (window.innerWidth >= 768) return;
 
+    const now = Date.now();
     try {
-      if (sessionStorage.getItem(SPLASH_SEEN_KEY) === "1") return;
-      sessionStorage.setItem(SPLASH_SEEN_KEY, "1");
+      const lastSeenRaw = localStorage.getItem(SPLASH_LAST_SEEN_KEY);
+      const lastSeen = lastSeenRaw ? Number(lastSeenRaw) : 0;
+      if (Number.isFinite(lastSeen) && lastSeen > 0 && now - lastSeen < SPLASH_COOLDOWN_MS) {
+        return;
+      }
+      localStorage.setItem(SPLASH_LAST_SEEN_KEY, String(now));
     } catch {
-      // Proceed even if sessionStorage is blocked
+      // Proceed even if localStorage is blocked
     }
 
     setPhase("show");

@@ -223,7 +223,7 @@ export default function QuotePage() {
         Request a UK-to-Ghana shipping quote
       </h1>
       <p className="mt-2 text-sm text-[#56627A]">
-        We review every request manually and reply within 4 working hours (Monâ€“Sat 8amâ€“5pm).
+        We review every request manually and reply within 4 working hours (Mon–Sat 8am–5pm).
       </p>
 
       {/* Progress indicator */}
@@ -282,7 +282,8 @@ export default function QuotePage() {
                 id="contactName"
                 value={draft.contactName}
                 onChange={(e) => updateField("contactName", e.target.value)}
-                placeholder="e.g. Kwame Mensah"`r`n                maxLength={100}
+                placeholder="e.g. Kwame Mensah"
+                maxLength={100}
                 error={fieldErrors.contactName?.[0]}
                 required
               />
@@ -301,7 +302,8 @@ export default function QuotePage() {
                 type="tel"
                 value={draft.contactPhone}
                 onChange={(e) => updateField("contactPhone", e.target.value)}
-                placeholder="e.g. +44 7414 463551"`r`n                maxLength={20}
+                placeholder="e.g. +44 7414 463551"
+                maxLength={20}
                 error={fieldErrors.contactPhone?.[0]}
                 required
               />
@@ -316,14 +318,15 @@ export default function QuotePage() {
                 type="email"
                 value={draft.contactEmail}
                 onChange={(e) => updateField("contactEmail", e.target.value)}
-                placeholder="you@example.com"`r`n                maxLength={254}
+                placeholder="you@example.com"
+                maxLength={254}
                 error={fieldErrors.contactEmail?.[0]}
               />
             </div>
 
             <div className="flex justify-end">
               <Button type="button" variant="secondary" onClick={() => goToStep(2)}>
-                Next: Your items â†’
+                Next: Your items →
               </Button>
             </div>
           </>
@@ -344,7 +347,7 @@ export default function QuotePage() {
               >
                 <option value="sea">Sea freight (barrels, household, commercial)</option>
                 <option value="air">Air freight (urgent parcels, documents)</option>
-                <option value="undecided">Not sure â€” advise me</option>
+                <option value="undecided">Not sure — advise me</option>
               </SelectInput>
             </div>
 
@@ -375,7 +378,8 @@ export default function QuotePage() {
                   min={1}
                   value={draft.quantity}
                   onChange={(e) => updateField("quantity", e.target.value)}
-                  placeholder="e.g. 2"`r`n                  max={9999}
+                  placeholder="e.g. 2"
+                  max={9999}
                 />
               </div>
               <div>
@@ -386,7 +390,8 @@ export default function QuotePage() {
                   step="0.1"
                   value={draft.estWeightKg}
                   onChange={(e) => updateField("estWeightKg", e.target.value)}
-                  placeholder="Optional"`r`n                  max={100000}
+                  placeholder="Optional"
+                  max={100000}
                 />
               </div>
               <div>
@@ -395,7 +400,8 @@ export default function QuotePage() {
                   id="estDimensions"
                   value={draft.estDimensions}
                   onChange={(e) => updateField("estDimensions", e.target.value)}
-                  placeholder="e.g. 60x50x80 cm"`r`n                  maxLength={80}
+                  placeholder="e.g. 60x50x80 cm"
+                  maxLength={80}
                 />
               </div>
             </div>
@@ -442,10 +448,10 @@ export default function QuotePage() {
 
             <div className="flex justify-between">
               <Button type="button" variant="outline" onClick={() => setStep(1)}>
-                â† Back
+                ← Back
               </Button>
               <Button type="button" variant="secondary" onClick={() => goToStep(3)}>
-                Next: Delivery â†’
+                Next: Delivery →
               </Button>
             </div>
           </>
@@ -462,7 +468,8 @@ export default function QuotePage() {
                   id="originCity"
                   value={draft.originCity}
                   onChange={(e) => updateField("originCity", e.target.value)}
-                  placeholder="e.g. Luton LU7 or London SE15"`r`n                  maxLength={120}
+                  placeholder="e.g. Luton LU7 or London SE15"
+                  maxLength={120}
                   error={fieldErrors.originCity?.[0]}
                   required
                 />
@@ -475,7 +482,8 @@ export default function QuotePage() {
                   id="destinationCity"
                   value={draft.destinationCity}
                   onChange={(e) => updateField("destinationCity", e.target.value)}
-                  placeholder="e.g. Accra, Kumasi, Takoradi"`r`n                  maxLength={120}
+                  placeholder="e.g. Accra, Kumasi, Takoradi"
+                  maxLength={120}
                   error={fieldErrors.destinationCity?.[0]}
                   required
                 />
@@ -488,7 +496,8 @@ export default function QuotePage() {
                 id="destinationRegion"
                 value={draft.destinationRegion}
                 onChange={(e) => updateField("destinationRegion", e.target.value)}
-                placeholder="e.g. Greater Accra, Ashanti, Eastern"`r`n                maxLength={80}
+                placeholder="e.g. Greater Accra, Ashanti, Eastern"
+                maxLength={80}
               />
             </div>
 
@@ -499,7 +508,8 @@ export default function QuotePage() {
                 rows={3}
                 value={draft.notes}
                 onChange={(e) => updateField("notes", e.target.value)}
-                placeholder="Collection preferences, fragile items, or procurement links"`r`n                maxLength={1000}
+                placeholder="Collection preferences, fragile items, or procurement links"
+                maxLength={1000}
               />
             </div>
 
@@ -555,7 +565,7 @@ export default function QuotePage() {
 
             <div className="flex justify-between pt-2">
               <Button type="button" variant="outline" onClick={() => goToStep(2)}>
-                â† Back
+                ← Back
               </Button>
               <Button type="submit" variant="primary" loading={submitting}>
                 Submit quote request

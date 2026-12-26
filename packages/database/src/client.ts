@@ -1,6 +1,8 @@
-﻿import { createClient } from "@supabase/supabase-js";
+﻿import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-type PublicClient = ReturnType<typeof createClient>;
+// Untyped database schema until generated Supabase types are added
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type PublicClient = SupabaseClient<any, "public", any>;
 
 let publicClient: PublicClient | null = null;
 

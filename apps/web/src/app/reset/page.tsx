@@ -31,6 +31,11 @@ export default function ResetPasswordPage() {
       setError("You are offline. Reconnect to request a password reset email.");
       return;
     }
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setError("Enter your email address.");
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -66,7 +71,7 @@ export default function ResetPasswordPage() {
       {offline ? (
         <div className="mt-4 flex items-center gap-2.5 rounded-[8px] border border-[#C9A24B] bg-white px-4 py-3 text-xs text-[#0E1A33]">
           <WifiOff className="h-4 w-4 shrink-0 text-[#B3141F]" aria-hidden="true" />
-          <span>Offline â€” reconnect to send recovery instructions.</span>
+          <span>Offline — reconnect to send recovery instructions.</span>
         </div>
       ) : null}
 
@@ -93,7 +98,7 @@ export default function ResetPasswordPage() {
             </AlertPanel>
           ) : null}
           <div>
-            <FieldLabel htmlFor="reset-email" required maxLength={254}>
+            <FieldLabel htmlFor="reset-email" required>
               Email address
             </FieldLabel>
             <TextInput

@@ -349,7 +349,7 @@ function BookPageInner() {
               <TextInput id="senderEmail" type="email" value={senderEmail} onChange={(e) => setSenderEmail(e.target.value)} />
             </div>
             <div className="flex justify-end">
-              <Button type="button" variant="secondary" onClick={() => setStep(2)}>Next: Recipient â†’</Button>
+              <Button type="button" variant="secondary" onClick={() => setStep(2)}>Next: Recipient →</Button>
             </div>
           </>
         ) : null}
@@ -377,7 +377,7 @@ function BookPageInner() {
                   <option value="">Enter a new recipient manually</option>
                   {savedRecipients.map((r) => (
                     <option key={r.id} value={r.id}>
-                      {r.full_name} â€” {r.city} ({r.phone})
+                      {r.full_name} — {r.city} ({r.phone})
                     </option>
                   ))}
                 </SelectInput>
@@ -461,8 +461,8 @@ function BookPageInner() {
               </div>
             </div>
             <div className="flex justify-between">
-              <Button type="button" variant="outline" onClick={() => setStep(1)}>â† Back</Button>
-              <Button type="button" variant="secondary" onClick={() => setStep(3)}>Next: Items &amp; Inventory â†’</Button>
+              <Button type="button" variant="outline" onClick={() => setStep(1)}>← Back</Button>
+              <Button type="button" variant="secondary" onClick={() => setStep(3)}>Next: Items &amp; Inventory →</Button>
             </div>
           </>
         ) : null}
@@ -528,7 +528,7 @@ function BookPageInner() {
                     <input
                       type="number"
                       step="0.01"
-                      placeholder="Â£ Value"
+                      placeholder="£ Value"
                       value={row.unitValueGbp}
                       onChange={(e) => updateInventoryRow(idx, { unitValueGbp: e.target.value })}
                       className="col-span-2 rounded-[6px] border border-[#D8DCE6] px-2.5 py-2 text-sm"
@@ -547,8 +547,8 @@ function BookPageInner() {
             </div>
 
             <div className="flex justify-between">
-              <Button type="button" variant="outline" onClick={() => setStep(2)}>â† Back</Button>
-              <Button type="button" variant="secondary" onClick={() => setStep(4)}>Next: Collection â†’</Button>
+              <Button type="button" variant="outline" onClick={() => setStep(2)}>← Back</Button>
+              <Button type="button" variant="secondary" onClick={() => setStep(4)}>Next: Collection →</Button>
             </div>
           </>
         ) : null}
@@ -591,7 +591,7 @@ function BookPageInner() {
                     >
                       {savedAddresses.map((a) => (
                         <option key={a.id} value={a.id}>
-                          {a.label ?? "UK Address"} â€” {a.line1}, {a.city} {a.postcode ?? ""}
+                          {a.label ?? "UK Address"} — {a.line1}, {a.city} {a.postcode ?? ""}
                         </option>
                       ))}
                     </SelectInput>
@@ -630,7 +630,7 @@ function BookPageInner() {
             </div>
 
             <div className="flex justify-between">
-              <Button type="button" variant="outline" onClick={() => setStep(3)}>â† Back</Button>
+              <Button type="button" variant="outline" onClick={() => setStep(3)}>← Back</Button>
               <Button type="submit" variant="primary" loading={submitting}>Confirm booking</Button>
             </div>
           </>

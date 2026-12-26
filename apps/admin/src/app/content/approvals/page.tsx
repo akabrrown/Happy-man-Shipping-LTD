@@ -1,15 +1,14 @@
+import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import { redirect } from "next/navigation";
-import { getServiceClient } from "@hms/database";
 import { AdminShell } from "@/components/AdminShell";
 import { CmsApprovalButtons } from "@/components/CmsApprovalButtons";
-import { getStaffContext } from "@/lib/admin-auth";
 
 export default async function AdminContentApprovalsPage() {
   const ctx = await getStaffContext();
   if (!ctx) redirect("/login");
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const [{ data: pendingContent }, { data: pendingApprovals }] = await Promise.all([
     supabase.from("content_items").select("id, kind, slug, draft, published").eq("status", "submitted"),
     supabase.from("approvals").select("id, kind, entity, entity_id, reason, created_at").eq("status", "pending"),
@@ -25,7 +24,7 @@ export default async function AdminContentApprovalsPage() {
             <p className="mt-2 text-sm text-[#56627A]">No content drafts pending approval.</p>
           ) : (
             <div className="mt-4 space-y-4">
-              {pendingContent.map((c) => (
+              {pendingContent.map((c: any) => (
                 <div key={c.id} className="rounded-[8px] border border-[#D8DCE6] bg-[#FAF7F0] p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -60,7 +59,7 @@ export default async function AdminContentApprovalsPage() {
             <p className="mt-2 text-sm text-[#56627A]">No pending operational approvals.</p>
           ) : (
             <ul className="mt-3 space-y-2 text-sm">
-              {pendingApprovals.map((a) => (
+              {pendingApprovals.map((a: any) => (
                 <li key={a.id} className="border-t border-[#D8DCE6] pt-2">
                   <span className="font-condensed uppercase text-xs text-[#C9A24B] mr-2">{a.kind}</span>
                   <span>{a.entity} ({a.entity_id}) — {a.reason ?? "No reason given"}</span>

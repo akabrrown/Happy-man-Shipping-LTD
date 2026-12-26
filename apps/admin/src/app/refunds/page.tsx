@@ -1,14 +1,13 @@
+import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import { redirect } from "next/navigation";
-import { getServiceClient } from "@hms/database";
 import { AdminShell } from "@/components/AdminShell";
-import { getStaffContext } from "@/lib/admin-auth";
 
 export default async function AdminRefundsPage() {
   const ctx = await getStaffContext();
   if (!ctx) redirect("/login");
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const { data: refunds } = await supabase
     .from("refunds")
     .select("id, amount_minor, reason, status, created_at")
@@ -22,7 +21,7 @@ export default async function AdminRefundsPage() {
         Maker-checker enforced: Finance requests, Manager or Super Admin approves.
       </p>
       <div className="mt-6 space-y-2.5">
-        {(refunds ?? []).map((r) => (
+        {(refunds ?? []).map((r: any) => (
           <div key={r.id} className="rounded-[8px] border border-[#D8DCE6] bg-white p-4 flex items-center justify-between">
             <div>
               <p className="font-data text-sm text-[#0A2463]">Minor units: {r.amount_minor}</p>

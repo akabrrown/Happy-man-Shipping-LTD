@@ -1,6 +1,6 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getServiceClient } from "@hms/database";
 
 export async function POST(req: Request) {
   const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   const eventId = String(event.data?.id ?? event.data?.reference ?? "");
   if (!eventId) return NextResponse.json({ received: true });
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   const { error: dupErr } = await supabase
     .from("webhook_events")
     .insert({ provider: "paystack", event_id: eventId, payload: event });

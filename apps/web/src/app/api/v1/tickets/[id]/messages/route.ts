@@ -1,6 +1,6 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
 import { ReplyTicketSchema } from "@hms/types";
-import { getServiceClient } from "@hms/database";
 import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 import { checkRateLimit, getClientIp } from "@/lib/security";
 
@@ -37,7 +37,7 @@ export async function POST(
     );
   }
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   const { data: ticket } = await supabase
     .from("tickets")
     .select("id, status, customer_id")

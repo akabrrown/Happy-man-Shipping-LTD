@@ -1,6 +1,6 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
 import { CreateTicketSchema } from "@hms/types";
-import { getServiceClient } from "@hms/database";
 import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 import { checkRateLimit, getClientIp } from "@/lib/security";
 
@@ -10,7 +10,7 @@ export async function GET() {
     return NextResponse.json({ error: { code: "unauthorized", message: "Sign in required" } }, { status: 401 });
   }
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   const [{ data: tickets, error: ticketsError }, { data: shipments }] = await Promise.all([
     supabase
       .from("tickets")
@@ -69,7 +69,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
 
   // Verify shipment ownership against IDOR if shipmentId was provided
   let verifiedShipmentId: string | null = null;

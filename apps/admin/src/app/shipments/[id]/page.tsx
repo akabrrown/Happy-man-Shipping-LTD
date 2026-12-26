@@ -1,8 +1,7 @@
+import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import { notFound, redirect } from "next/navigation";
-import { getServiceClient } from "@hms/database";
 import { StatusChip } from "@hms/ui";
 import { AdminShell } from "@/components/AdminShell";
-import { getStaffContext } from "@/lib/admin-auth";
 import { ShipmentStatusUpdater } from "@/components/ShipmentStatusUpdater";
 
 export default async function AdminShipmentDetailPage({
@@ -15,7 +14,7 @@ export default async function AdminShipmentDetailPage({
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
   const { id } = await params;
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const { data: shipment } = await supabase
     .from("shipments")
     .select("id, tracking_no, status, freight_mode, packages(id, label_code, description, condition)")

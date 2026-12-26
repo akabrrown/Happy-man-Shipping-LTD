@@ -1,5 +1,5 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
-import { getServiceClient } from "@hms/database";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   } | null;
 
   if (!payload) return NextResponse.json({ received: true });
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
 
   for (const entry of payload.entry ?? []) {
     for (const change of entry.changes ?? []) {

@@ -1,8 +1,8 @@
+import { createAdminServerSupabase, getStaffContext, hasAnyRole } from "@/lib/admin-auth";
 import { NextResponse } from "next/server";
-import { generateAccessToken, getServiceClient } from "@hms/database";
+import { generateAccessToken } from "@hms/database";
 import { PriceQuoteSchema } from "@hms/types";
 import { sendEmailViaResend } from "@hms/notifications";
-import { getStaffContext, hasAnyRole } from "@/lib/admin-auth";
 
 export async function PATCH(
   req: Request,
@@ -20,7 +20,7 @@ export async function PATCH(
     return NextResponse.json({ error: { code: "validation_failed", fields: parsed.error.flatten().fieldErrors } }, { status: 400 });
   }
 
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const { raw: accessToken, hash: accessTokenHash } = generateAccessToken();
 
   const { data: quote, error } = await supabase

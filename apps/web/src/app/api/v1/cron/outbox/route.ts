@@ -1,5 +1,5 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
-import { getServiceClient } from "@hms/database";
 import { sendEmailViaResend, sendSmsAdapter, sendWhatsAppTemplate } from "@hms/notifications";
 
 export async function POST(req: Request) {
@@ -9,7 +9,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   const { data: rows, error } = await supabase.rpc("claim_outbox", { p_limit: 50 });
   if (error || !rows) {
     return NextResponse.json({ processed: 0, error: error?.message });

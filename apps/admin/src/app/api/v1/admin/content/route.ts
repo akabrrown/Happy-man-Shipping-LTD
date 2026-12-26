@@ -1,6 +1,5 @@
+import { createAdminServerSupabase, getStaffContext, hasAnyRole } from "@/lib/admin-auth";
 import { NextResponse } from "next/server";
-import { getServiceClient } from "@hms/database";
-import { getStaffContext, hasAnyRole } from "@/lib/admin-auth";
 
 export async function POST(req: Request) {
   const ctx = await getStaffContext();
@@ -18,7 +17,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: { code: "validation_failed", message: "Missing parameters" } }, { status: 400 });
   }
 
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
 
   if (body.action === "submit") {
     await supabase

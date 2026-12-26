@@ -1,14 +1,13 @@
+import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import { redirect } from "next/navigation";
-import { getServiceClient } from "@hms/database";
 import { AdminShell } from "@/components/AdminShell";
-import { getStaffContext } from "@/lib/admin-auth";
 
 export default async function AdminConsignmentsPage() {
   const ctx = await getStaffContext();
   if (!ctx) redirect("/login");
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const { data: consignments } = await supabase
     .from("consignments")
     .select("id, ref, mode, status, planned_departure, eta_date, spn_code, spn_validated_at")
@@ -23,7 +22,7 @@ export default async function AdminConsignmentsPage() {
       </p>
 
       <div className="mt-6 space-y-3">
-        {(consignments ?? []).map((c) => (
+        {(consignments ?? []).map((c: any) => (
           <div key={c.id} className="rounded-[8px] border border-[#D8DCE6] bg-white p-5 flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="font-data text-base text-[#0A2463]">{c.ref}</p>

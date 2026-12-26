@@ -1,9 +1,8 @@
+import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getServiceClient } from "@hms/database";
 import { StatusChip } from "@hms/ui";
 import { AdminShell } from "@/components/AdminShell";
-import { getStaffContext } from "@/lib/admin-auth";
 
 export default async function AdminShipmentsPage({
   searchParams,
@@ -15,7 +14,7 @@ export default async function AdminShipmentsPage({
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
   const { q } = await searchParams;
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
 
   let query = supabase
     .from("shipments")
@@ -50,7 +49,7 @@ export default async function AdminShipmentsPage({
             </tr>
           </thead>
           <tbody className="divide-y divide-[#D8DCE6]">
-            {(shipments ?? []).map((s) => (
+            {(shipments ?? []).map((s: any) => (
               <tr key={s.id} className="hover:bg-[#FAF7F0]">
                 <td className="p-3 font-data text-[#0A2463]">{s.tracking_no}</td>
                 <td className="p-3 uppercase font-condensed text-xs">{s.freight_mode}</td>

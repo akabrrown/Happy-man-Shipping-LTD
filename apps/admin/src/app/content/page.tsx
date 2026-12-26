@@ -1,14 +1,13 @@
+import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import { redirect } from "next/navigation";
-import { getServiceClient } from "@hms/database";
 import { AdminShell } from "@/components/AdminShell";
-import { getStaffContext } from "@/lib/admin-auth";
 
 export default async function AdminContentPage() {
   const ctx = await getStaffContext();
   if (!ctx) redirect("/login");
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const { data: items } = await supabase
     .from("content_items")
     .select("id, kind, slug, status, updated_at")
@@ -21,7 +20,7 @@ export default async function AdminContentPage() {
         Changes are saved as drafts and require Manager approval before going live.
       </p>
       <div className="mt-6 space-y-2.5">
-        {(items ?? []).map((it) => (
+        {(items ?? []).map((it: any) => (
           <div key={it.id} className="rounded-[8px] border border-[#D8DCE6] bg-white p-4 flex items-center justify-between">
             <div>
               <p className="font-condensed text-xs text-[#C9A24B] uppercase">{it.kind}</p>

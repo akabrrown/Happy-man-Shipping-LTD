@@ -14,12 +14,12 @@ export default async function AccountShipmentsPage() {
 
   const rows = shipments ?? [];
   const inTransitCount = rows.filter(
-    (s) => !["delivered", "cancelled", "ready_for_collection", "out_for_delivery"].includes(s.status)
+    (s: any) => !["delivered", "cancelled", "ready_for_collection", "out_for_delivery"].includes(s.status)
   ).length;
-  const finalMileCount = rows.filter((s) =>
+  const finalMileCount = rows.filter((s: any) =>
     ["ready_for_collection", "out_for_delivery"].includes(s.status)
   ).length;
-  const deliveredCount = rows.filter((s) => s.status === "delivered").length;
+  const deliveredCount = rows.filter((s: any) => s.status === "delivered").length;
 
   return (
     <div className="space-y-6">
@@ -97,7 +97,7 @@ export default async function AccountShipmentsPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {rows.map((s) => {
+          {rows.map((s: any) => {
             const rec = Array.isArray(s.recipient) ? s.recipient[0] : s.recipient;
             const ModeIcon = s.freight_mode === "air" ? Plane : Ship;
             return (

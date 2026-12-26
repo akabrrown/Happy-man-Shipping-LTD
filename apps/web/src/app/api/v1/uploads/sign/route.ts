@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { getServiceClient } from "@hms/database";
 import { createServerSupabase } from "@/lib/supabase-server";
 
 const ALLOWED_BUCKETS = new Set(["package-photos", "documents", "pod-media"]);
@@ -27,7 +26,7 @@ export async function POST(req: Request) {
   const ext = (body?.ext ?? "jpg").replace(/[^a-z0-9]/gi, "").slice(0, 6) || "jpg";
   const path = `${user.id}/${randomUUID()}.${ext}`;
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   const { data, error } = await supabase.storage.from(bucket).createSignedUploadUrl(path);
   if (error || !data) {
     return NextResponse.json({ error: { code: "storage_error", message: "Could not sign upload URL" } }, { status: 500 });

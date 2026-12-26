@@ -1,6 +1,5 @@
+import { createAdminServerSupabase, getStaffContext, hasAnyRole } from "@/lib/admin-auth";
 import { NextResponse } from "next/server";
-import { getServiceClient } from "@hms/database";
-import { getStaffContext, hasAnyRole } from "@/lib/admin-auth";
 
 export async function GET(
   _req: Request,
@@ -12,7 +11,7 @@ export async function GET(
   }
 
   const { type } = await context.params;
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
 
   if (type === "shipments") {
     const { data } = await supabase
@@ -23,7 +22,7 @@ export async function GET(
 
     const rows = [
       ["tracking_no", "freight_mode", "delivery_method", "status", "estimated_arrival", "created_at"].join(","),
-      ...(data ?? []).map((r) =>
+      ...(data ?? []).map((r: any) =>
         [r.tracking_no, r.freight_mode, r.delivery_method, r.status, r.estimated_arrival ?? "", r.created_at].join(",")
       ),
     ].join("\n");
@@ -45,7 +44,7 @@ export async function GET(
 
   const rows = [
     ["number", "currency", "status", "total_minor", "issued_at"].join(","),
-    ...(invoices ?? []).map((r) =>
+    ...(invoices ?? []).map((r: any) =>
       [r.number ?? "DRAFT", r.currency, r.status, r.total_minor, r.issued_at ?? ""].join(",")
     ),
   ].join("\n");

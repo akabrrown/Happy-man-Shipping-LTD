@@ -1,5 +1,6 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
-import { getServiceClient, hashAccessToken } from "@hms/database";
+import { hashAccessToken } from "@hms/database";
 import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 
 export async function POST(
@@ -10,7 +11,7 @@ export async function POST(
   const body = (await req.json().catch(() => ({}))) as { token?: string };
   const token = body.token ?? req.headers.get("x-guest-token");
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   let booking: { id: string } | null = null;
 
   if (token) {

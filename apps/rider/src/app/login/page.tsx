@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { createBrowserClient } from "@supabase/ssr";
 import { AlertPanel, Button, FieldLabel, TextInput } from "@hms/ui";
+import { createBrowserSupabase } from "@/lib/supabase-browser";
 
 export default function RiderLoginPage() {
   const router = useRouter();
@@ -16,10 +16,7 @@ export default function RiderLoginPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    const supabase = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
+    const supabase = createBrowserSupabase();
     const { error: err } = await supabase.auth.signInWithPassword({ email, password });
     if (err) {
       setError(err.message);

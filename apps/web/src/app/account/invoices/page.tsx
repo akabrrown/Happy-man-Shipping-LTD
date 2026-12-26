@@ -1,7 +1,7 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import Link from "next/link";
 import { FileText } from "lucide-react";
 import { formatMoney, type CurrencyCode } from "@hms/types";
-import { getServiceClient } from "@hms/database";
 import { AlertPanel } from "@hms/ui";
 import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 
@@ -26,7 +26,7 @@ export default async function AccountInvoicesPage({
   const balanceMap = new Map<string, { paid_minor: number; balance_minor: number }>();
 
   if (ctx) {
-    const supabase = getServiceClient();
+    const supabase = await createServerSupabase();
     const [{ data: invRows }, { data: balRows }] = await Promise.all([
       supabase
         .from("invoices")

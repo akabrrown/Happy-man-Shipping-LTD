@@ -1,6 +1,5 @@
-import { NextResponse } from "next/server";
-import { getServiceClient } from "@hms/database";
 import { createAdminServerSupabase, getStaffContext, hasAnyRole } from "@/lib/admin-auth";
+import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   const ctx = await getStaffContext();
@@ -28,7 +27,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const { data: shipment } = await supabase
     .from("shipments")
     .select("id, tracking_no")

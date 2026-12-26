@@ -1,6 +1,6 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
 import { SavedAddressSchema } from "@hms/types";
-import { getServiceClient } from "@hms/database";
 import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 import { checkRateLimit, getClientIp } from "@/lib/security";
 
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   }
 
   const input = parsed.data;
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   const { data: address, error } = await supabase
     .from("addresses")
     .insert({

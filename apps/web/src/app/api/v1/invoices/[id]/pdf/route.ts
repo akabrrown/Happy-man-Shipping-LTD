@@ -1,6 +1,6 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
 import { formatMoney } from "@hms/types";
-import { getServiceClient } from "@hms/database";
 import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 import { escapeHtml } from "@/lib/security";
 
@@ -14,7 +14,7 @@ export async function GET(
   }
 
   const { id } = await context.params;
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
 
   const [{ data: invoice }, { data: balanceRow }] = await Promise.all([
     supabase

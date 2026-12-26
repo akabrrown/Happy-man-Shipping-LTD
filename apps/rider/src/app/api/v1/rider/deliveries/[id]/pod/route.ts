@@ -1,33 +1,12 @@
-import { cookies } from "next/headers";
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 import { SubmitPodSchema } from "@hms/types";
-
-async function getRiderSupabase() {
-  const cookieStore = await cookies();
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => cookieStore.getAll(),
-        setAll: (list: Array<{ name: string; value: string; options?: Record<string, unknown> }>) => {
-          try {
-            list.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
-          } catch {
-            // ignore
-          }
-        },
-      },
-    }
-  );
-}
+import { createRiderServerSupabase } from "@/lib/supabase-server";
 
 export async function POST(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const supabase = await getRiderSupabase();
+  const supabase = await createRiderServerSupabase();
   const {
     data: { user },
   } = await supabase.auth.getUser();

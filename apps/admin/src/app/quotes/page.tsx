@@ -1,16 +1,15 @@
+import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { formatMoney } from "@hms/types";
-import { getServiceClient } from "@hms/database";
 import { AdminShell } from "@/components/AdminShell";
-import { getStaffContext } from "@/lib/admin-auth";
 
 export default async function AdminQuotesPage() {
   const ctx = await getStaffContext();
   if (!ctx) redirect("/login");
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const { data: quotes } = await supabase
     .from("quotes")
     .select("id, ref, contact_name, contact_phone, origin_city, destination_city, freight_mode, status, price_minor, currency, created_at")
@@ -36,7 +35,7 @@ export default async function AdminQuotesPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#D8DCE6]">
-            {(quotes ?? []).map((q) => (
+            {(quotes ?? []).map((q: any) => (
               <tr key={q.id} className="hover:bg-[#FAF7F0]">
                 <td className="p-3 font-data text-[#0A2463]">{q.ref}</td>
                 <td className="p-3">

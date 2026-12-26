@@ -55,7 +55,7 @@ export default async function AccountQuotesPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {quotes.map((q) => (
+          {quotes.map((q: any) => (
             <div
               key={q.id}
               className="rounded-[12px] border border-[#D8DCE6] bg-white p-5 space-y-3"

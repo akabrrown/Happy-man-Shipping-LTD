@@ -1,6 +1,6 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
 import { UpdateConsentSchema } from "@hms/types";
-import { getServiceClient } from "@hms/database";
 import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 import { checkRateLimit, getClientIp } from "@/lib/security";
 
@@ -10,7 +10,7 @@ export async function GET() {
     return NextResponse.json({ error: { code: "unauthorized", message: "Sign in required" } }, { status: 401 });
   }
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   const { data: rows } = await supabase
     .from("consents")
     .select("channel, purpose, granted, created_at")
@@ -70,7 +70,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   const { error } = await supabase.from("consents").insert({
     customer_id: ctx.customer.id,
     channel: parsed.data.channel,

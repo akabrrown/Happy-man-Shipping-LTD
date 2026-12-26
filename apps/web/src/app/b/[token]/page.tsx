@@ -1,5 +1,6 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import Link from "next/link";
-import { getServiceClient, hashAccessToken } from "@hms/database";
+import { hashAccessToken } from "@hms/database";
 import { StatusChip } from "@hms/ui";
 
 export default async function GuestBookingPage({
@@ -20,7 +21,7 @@ export default async function GuestBookingPage({
     );
   }
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   const { data: booking } = await supabase
     .from("bookings")
     .select("id, ref, sender_name, collection_method, status, freight_mode, shipments(tracking_no, status)")

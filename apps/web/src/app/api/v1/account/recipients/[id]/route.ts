@@ -1,6 +1,6 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
 import { SavedRecipientSchema } from "@hms/types";
-import { getServiceClient } from "@hms/database";
 import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 import { checkRateLimit, getClientIp } from "@/lib/security";
 
@@ -39,7 +39,7 @@ export async function PATCH(
   }
 
   const input = parsed.data;
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
 
   const { data: updated, error } = await supabase
     .from("recipients")
@@ -81,7 +81,7 @@ export async function DELETE(
   }
 
   const { id } = await context.params;
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
 
   const { data: existing } = await supabase
     .from("recipients")

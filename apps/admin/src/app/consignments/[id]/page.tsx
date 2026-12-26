@@ -1,8 +1,7 @@
+import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getServiceClient } from "@hms/database";
 import { AdminShell } from "@/components/AdminShell";
-import { getStaffContext } from "@/lib/admin-auth";
 import { ConsignmentActions } from "@/components/ConsignmentActions";
 
 export default async function AdminConsignmentDetailPage({
@@ -15,7 +14,7 @@ export default async function AdminConsignmentDetailPage({
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
   const { id } = await params;
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const { data: consignment } = await supabase
     .from("consignments")
     .select("id, ref, mode, status, planned_departure, eta_date, spn_code, spn_validated_at, shipments(id, tracking_no, status)")

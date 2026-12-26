@@ -1,14 +1,13 @@
+import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import { redirect } from "next/navigation";
-import { getServiceClient } from "@hms/database";
 import { AdminShell } from "@/components/AdminShell";
-import { getStaffContext } from "@/lib/admin-auth";
 
 export default async function AdminAuditPage() {
   const ctx = await getStaffContext();
   if (!ctx) redirect("/login");
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const { data: logs } = await supabase
     .from("audit_log")
     .select("id, at, actor_id, action, entity, entity_id")
@@ -30,7 +29,7 @@ export default async function AdminAuditPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#D8DCE6]">
-            {(logs ?? []).map((l) => (
+            {(logs ?? []).map((l: any) => (
               <tr key={l.id}>
                 <td className="p-3 font-data">{l.at.slice(0, 19).replace("T", " ")}</td>
                 <td className="p-3 font-semibold text-[#0A2463]">{l.action}</td>

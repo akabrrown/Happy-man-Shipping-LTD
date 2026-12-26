@@ -1,14 +1,13 @@
+import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import { redirect } from "next/navigation";
-import { getServiceClient } from "@hms/database";
 import { AdminShell } from "@/components/AdminShell";
-import { getStaffContext } from "@/lib/admin-auth";
 
 export default async function AdminBackupsPage() {
   const ctx = await getStaffContext();
   if (!ctx) redirect("/login");
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const { data: runs } = await supabase
     .from("backup_runs")
     .select("id, kind, started_at, finished_at, status, note")
@@ -27,7 +26,7 @@ export default async function AdminBackupsPage() {
             No backup runs logged yet.
           </div>
         ) : (
-          runs.map((r) => (
+          runs.map((r: any) => (
             <div key={r.id} className="rounded-[8px] border border-[#D8DCE6] bg-white p-4 flex items-center justify-between">
               <div>
                 <p className="font-condensed text-xs uppercase text-[#0A2463]">{r.kind}</p>

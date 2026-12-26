@@ -1,15 +1,14 @@
+import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import { redirect } from "next/navigation";
 import { formatMoney } from "@hms/types";
-import { getServiceClient } from "@hms/database";
 import { AdminShell } from "@/components/AdminShell";
-import { getStaffContext } from "@/lib/admin-auth";
 
 export default async function AdminInvoicesPage() {
   const ctx = await getStaffContext();
   if (!ctx) redirect("/login");
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const { data: invoices } = await supabase
     .from("invoices")
     .select("id, number, currency, status, total_minor, payment_rule, issued_at")
@@ -30,7 +29,7 @@ export default async function AdminInvoicesPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#D8DCE6]">
-            {(invoices ?? []).map((inv) => (
+            {(invoices ?? []).map((inv: any) => (
               <tr key={inv.id}>
                 <td className="p-3 font-data text-[#0A2463]">{inv.number ?? "Draft"}</td>
                 <td className="p-3 text-xs">{inv.payment_rule}</td>

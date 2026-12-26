@@ -1,6 +1,6 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getServiceClient } from "@hms/database";
 import { sendEmailViaResend } from "@hms/notifications";
 import { checkDistributedRateLimit, getClientIp, hashIp } from "@/lib/security";
 
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
 
   // Persist enquiry record in audit_log when Supabase is configured (zero lost messages)
   try {
-    const supabase = getServiceClient();
+    const supabase = await createServerSupabase();
     await supabase.from("audit_log").insert({
       action: "public_enquiry",
       entity: "contact_form",

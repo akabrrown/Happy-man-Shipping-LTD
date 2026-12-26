@@ -1,6 +1,6 @@
-// Applies SQL migrations to the linked Neon branch (testing / preview only).
+// Applies SQL migrations to the linked Neon branch.
 // Usage: node packages/database/scripts/migrate-neon.mjs [--dry-run]
-// Production stays on Supabase; this script refuses any non-Neon host.
+// Neon Managed Auth branches use their managed user table and Data API roles.
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -32,6 +32,7 @@ const fileEnv = loadEnvFile(join(repoRoot, ".env.local"));
 const connectionString =
   process.env.DATABASE_URL_UNPOOLED ?? fileEnv.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL ?? fileEnv.DATABASE_URL;
 const branchLabel = process.env.NEON_BRANCH ?? fileEnv.NEON_BRANCH ?? "unknown";
+const managedAuth = process.env.NEON_AUTH_MODE === "managed" || branchLabel === "production";
 
 if (!connectionString) {
   console.error("No DATABASE_URL_UNPOOLED found. Run `neon checkout <branch>` to populate .env.local.");
@@ -40,16 +41,24 @@ if (!connectionString) {
 
 const host = new URL(connectionString).hostname;
 if (!host.endsWith(".neon.tech")) {
-  console.error(`Refusing to run: host "${host}" is not a Neon endpoint. Production migrations belong to Supabase.`);
+  console.error(`Refusing to run: host "${host}" is not a Neon endpoint.`);
   process.exit(1);
 }
 
+const versionedMigrations = readdirSync(join(pkgRoot, "migrations"))
+  .filter((name) => /^\d{4}_.+\.sql$/.test(name))
+  .sort()
+  .filter((name) => !managedAuth || name !== "0003_customer_portal_auth.sql")
+  .map((name) => join(pkgRoot, "migrations", name));
+
 const migrations = [
-  join(pkgRoot, "neon", "0000_supabase_compat.sql"),
-  ...readdirSync(join(pkgRoot, "migrations"))
-    .filter((name) => /^\d{4}_.+\.sql$/.test(name))
-    .sort()
-    .map((name) => join(pkgRoot, "migrations", name)),
+  join(
+    pkgRoot,
+    "neon",
+    managedAuth ? "managed-auth/0000_neon_auth_compat.sql" : "0000_supabase_compat.sql",
+  ),
+  ...versionedMigrations,
+  ...(managedAuth ? [join(pkgRoot, "neon", "managed-auth/0003_customer_portal_auth.sql")] : []),
 ];
 
 const client = new pg.Client({ connectionString, ssl: { rejectUnauthorized: true } });
@@ -72,7 +81,14 @@ async function main() {
 
   for (const file of migrations) {
     const name = file.slice(pkgRoot.length + 1).replace(/\\/g, "/");
-    const sql = readFileSync(file, "utf8");
+    let sql = readFileSync(file, "utf8");
+    if (managedAuth && name === "migrations/0001_initial_schema.sql") {
+      // Neon Managed Auth owns its user table. Keep the shared application schema
+      // while pointing its profile foreign key at that table and using the Data API role.
+      sql = sql
+        .replace("references auth.users(id)", 'references neon_auth."user"(id)')
+        .replace(/\banon\b/g, "anonymous");
+    }
     const checksum = createHash("sha256").update(sql).digest("hex");
 
     if (applied.has(name)) {

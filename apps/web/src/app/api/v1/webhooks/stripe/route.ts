@@ -1,6 +1,6 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getServiceClient } from "@hms/database";
 
 function verifyStripeSignature(rawBody: string, header: string | null, secret: string): boolean {
   if (!header) return false;
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     };
   };
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   const { error: dupErr } = await supabase
     .from("webhook_events")
     .insert({ provider: "stripe", event_id: event.id, payload: event });

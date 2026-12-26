@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { createBrowserClient } from "@supabase/ssr";
 import { MapPin, Phone, RefreshCw } from "lucide-react";
 import { flushRiderQueue, listQueuedActions } from "@/lib/offline-queue";
+import { createBrowserSupabase } from "@/lib/supabase-browser";
 
 interface DeliveryCard {
   id: string;
@@ -32,10 +32,7 @@ export default function RiderTodayPage() {
     const q = await listQueuedActions().catch(() => []);
     setQueuedCount(q.length);
 
-    const supabase = createBrowserClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
+    const supabase = createBrowserSupabase();
     const { data } = await supabase
       .from("delivery_assignments")
       .select(

@@ -1,5 +1,6 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
-import { getServiceClient, hashAccessToken } from "@hms/database";
+import { hashAccessToken } from "@hms/database";
 import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 
 export async function POST(
@@ -10,7 +11,7 @@ export async function POST(
   const body = (await req.json().catch(() => ({}))) as { token?: string; reason?: string };
   const token = body.token ?? req.headers.get("x-quote-token");
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   let quote: { id: string; status: string } | null = null;
 
   if (token) {

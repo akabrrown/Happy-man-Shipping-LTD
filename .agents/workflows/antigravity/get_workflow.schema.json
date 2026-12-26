@@ -1,0 +1,1 @@
+{"name":"get_workflow","description":"Retrieves full workflow instructions by name","parameters":{"$schema":"http://json-schema.org/draft-07/schema#","additionalProperties":false,"properties":{"name":{"type":"string"}},"required":["name"],"type":"object"}}

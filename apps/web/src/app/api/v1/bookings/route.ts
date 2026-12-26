@@ -1,6 +1,7 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
 import { CreateBookingSchema } from "@hms/types";
-import { generateAccessToken, getServiceClient } from "@hms/database";
+import { generateAccessToken } from "@hms/database";
 import { sendEmailViaResend } from "@hms/notifications";
 import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 import { checkRateLimit, getClientIp, hashIp } from "@/lib/security";
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   }
 
   const input = parsed.data;
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   const { raw: guestToken, hash: guestTokenHash } = generateAccessToken();
 
   // 1. Link to signed-in customer account when authenticated; otherwise create guest customer

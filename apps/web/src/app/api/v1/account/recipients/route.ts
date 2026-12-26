@@ -1,6 +1,6 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
 import { SavedRecipientSchema } from "@hms/types";
-import { getServiceClient } from "@hms/database";
 import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 import { checkRateLimit, getClientIp } from "@/lib/security";
 
@@ -10,7 +10,7 @@ export async function GET() {
     return NextResponse.json({ error: { code: "unauthorized", message: "Sign in required" } }, { status: 401 });
   }
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   const { data: recipients, error } = await supabase
     .from("recipients")
     .select("id, full_name, phone, whatsapp, address_line, city, region, landmark, digital_address, created_at")
@@ -58,7 +58,7 @@ export async function POST(req: Request) {
   }
 
   const input = parsed.data;
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   const { data: recipient, error } = await supabase
     .from("recipients")
     .insert({

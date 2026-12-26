@@ -1,15 +1,14 @@
+import { createAdminServerSupabase, getStaffContext, hasAnyRole } from "@/lib/admin-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getServiceClient } from "@hms/database";
 import { AdminShell } from "@/components/AdminShell";
-import { getStaffContext, hasAnyRole } from "@/lib/admin-auth";
 
 export default async function AdminHomePage() {
   const ctx = await getStaffContext();
   if (!ctx) redirect("/login");
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const [
     { count: newQuotes },
     { count: pendingBookings },

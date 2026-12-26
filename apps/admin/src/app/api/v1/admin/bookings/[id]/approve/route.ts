@@ -1,6 +1,5 @@
+import { createAdminServerSupabase, getStaffContext, hasAnyRole } from "@/lib/admin-auth";
 import { NextResponse } from "next/server";
-import { getServiceClient } from "@hms/database";
-import { getStaffContext, hasAnyRole } from "@/lib/admin-auth";
 
 export async function POST(
   req: Request,
@@ -17,7 +16,7 @@ export async function POST(
     reason?: string;
   };
 
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const status = body.action === "return" ? "returned" : "approved";
 
   const { error } = await supabase

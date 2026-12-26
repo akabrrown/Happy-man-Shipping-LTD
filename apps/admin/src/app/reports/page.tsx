@@ -1,6 +1,6 @@
+import { getStaffContext } from "@/lib/admin-auth";
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/AdminShell";
-import { getStaffContext } from "@/lib/admin-auth";
 
 export default async function AdminReportsPage() {
   const ctx = await getStaffContext();

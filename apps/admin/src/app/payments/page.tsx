@@ -1,15 +1,14 @@
+import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import { redirect } from "next/navigation";
 import { formatMoney } from "@hms/types";
-import { getServiceClient } from "@hms/database";
 import { AdminShell } from "@/components/AdminShell";
-import { getStaffContext } from "@/lib/admin-auth";
 
 export default async function AdminPaymentsPage() {
   const ctx = await getStaffContext();
   if (!ctx) redirect("/login");
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
-  const supabase = getServiceClient();
+  const supabase = await createAdminServerSupabase();
   const { data: payments } = await supabase
     .from("payments")
     .select("id, method, provider, status, amount_minor, currency, reference, fx_rate, paid_at")
@@ -32,7 +31,7 @@ export default async function AdminPaymentsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#D8DCE6]">
-            {(payments ?? []).map((p) => (
+            {(payments ?? []).map((p: any) => (
               <tr key={p.id}>
                 <td className="p-3 text-xs">{p.method}</td>
                 <td className="p-3 uppercase font-condensed text-xs">{p.provider}</td>

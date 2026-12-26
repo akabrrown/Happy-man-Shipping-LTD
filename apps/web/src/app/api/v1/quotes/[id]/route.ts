@@ -1,5 +1,6 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
-import { getServiceClient, hashAccessToken } from "@hms/database";
+import { hashAccessToken } from "@hms/database";
 import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 
 export async function GET(
@@ -9,7 +10,7 @@ export async function GET(
   const { id } = await context.params;
   const token = req.headers.get("x-quote-token") ?? new URL(req.url).searchParams.get("token");
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   const selectCols =
     "id, ref, contact_name, contact_phone, contact_email, origin_city, destination_city, destination_region, freight_mode, item_description, status, price_minor, currency, price_note, expires_at, sent_at";
 

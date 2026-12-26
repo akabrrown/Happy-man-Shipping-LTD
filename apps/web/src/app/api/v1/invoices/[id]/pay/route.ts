@@ -1,5 +1,5 @@
+import { createServerSupabase } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
-import { getServiceClient } from "@hms/database";
 import { requireAuthenticatedCustomer } from "@/lib/customer-account";
 
 export async function GET(
@@ -12,7 +12,7 @@ export async function GET(
   }
 
   const { id } = await context.params;
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
 
   const [{ data: invoice }, { data: balanceRow }] = await Promise.all([
     supabase
@@ -58,7 +58,7 @@ export async function POST(
     return NextResponse.json({ error: { code: "unauthorized", message: "Sign in required" } }, { status: 401 });
   }
 
-  const supabase = getServiceClient();
+  const supabase = await createServerSupabase();
   // Strict server-side ownership verification against IDOR
   const { data: balanceRow } = await supabase
     .from("invoice_balances")

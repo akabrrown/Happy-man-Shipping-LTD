@@ -1,38 +1,25 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@neon/neon-js/supabase";
 
-let serviceRoleClient: SupabaseClient | null = null;
-let publicAnonClient: SupabaseClient | null = null;
+type NeonClient = ReturnType<typeof createClient>;
 
-/**
- * Singleton Supabase client using the service-role key.
- * Only for server-side route handlers, webhooks, and background workers.
- */
-export function getServiceClient(): SupabaseClient {
-  if (serviceRoleClient) return serviceRoleClient;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
-    throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY");
-  }
-  serviceRoleClient = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  return serviceRoleClient;
-}
+let publicClient: NeonClient | null = null;
 
 /**
- * Singleton cookie-free public anon client for ISR pages and public RPCs (`public_track`).
- * Preserves static/ISR caching by never touching cookies or request headers.
+ * Cookie-free anonymous Data API client for public pages and RPCs.
+ * Protected application reads and writes use a request-scoped client in each app.
  */
-export function getPublicClient(): SupabaseClient {
-  if (publicAnonClient) return publicAnonClient;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) {
-    throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY");
+export function getPublicClient(): NeonClient {
+  if (publicClient) return publicClient;
+
+  const authUrl = process.env.NEON_AUTH_BASE_URL;
+  const dataApiUrl = process.env.NEON_DATA_API_URL;
+  if (!authUrl || !dataApiUrl) {
+    throw new Error("Missing NEON_AUTH_BASE_URL or NEON_DATA_API_URL");
   }
-  publicAnonClient = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
+
+  publicClient = createClient({
+    auth: { url: authUrl, allowAnonymous: true },
+    dataApi: { url: dataApiUrl },
   });
-  return publicAnonClient;
+  return publicClient;
 }

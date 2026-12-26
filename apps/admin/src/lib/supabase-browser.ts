@@ -1,14 +1,15 @@
 import { createBrowserClient } from "@supabase/ssr";
 
-function requireEnv(name: "NEXT_PUBLIC_SUPABASE_URL" | "NEXT_PUBLIC_SUPABASE_ANON_KEY"): string {
-  const value = process.env[name]?.trim();
-  if (!value) throw new Error(`Missing required config key: ${name}`);
-  return value;
-}
-
+// Next.js only inlines NEXT_PUBLIC_* env vars into client bundles via static dot access.
 export function createBrowserSupabase() {
-  return createBrowserClient(
-    requireEnv("NEXT_PUBLIC_SUPABASE_URL"),
-    requireEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY")
-  );
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+
+  if (!url || !anonKey) {
+    throw new Error(
+      "Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY in deployment environment."
+    );
+  }
+
+  return createBrowserClient(url, anonKey);
 }

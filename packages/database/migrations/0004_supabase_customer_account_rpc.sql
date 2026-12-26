@@ -1,4 +1,4 @@
-﻿-- =====================================================================
+-- =====================================================================
 -- 0004_supabase_customer_account_rpc.sql
 -- Supabase-compatible RPC used by the web app to ensure a signed-in user
 -- has profile + customer rows and to claim guest records by verified email.

@@ -1,11 +1,27 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import Link from "next/link";
 import { WifiOff } from "lucide-react";
+import { z } from "zod";
 import { OptionalPhoneSchema, PasswordSchema } from "@hms/types";
 import { AlertPanel, Button, FieldLabel, TextInput } from "@hms/ui";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
+
+const RegisterFormSchema = z
+  .object({
+    fullName: z.string().trim().min(2, "Enter your full name (at least 2 characters)").max(120),
+    email: z.string().trim().email("Enter a valid email address").max(254),
+    phone: OptionalPhoneSchema,
+    password: PasswordSchema,
+    confirmPassword: z.string().min(1, "Confirm your password"),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Passwords do not match",
+  });
+
+type RegisterField = "fullName" | "email" | "phone" | "password" | "confirmPassword";
 
 export default function CustomerRegisterPage() {
   const [fullName, setFullName] = React.useState("");
@@ -13,6 +29,7 @@ export default function CustomerRegisterPage() {
   const [phone, setPhone] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [fieldErrors, setFieldErrors] = React.useState<Partial<Record<RegisterField, string>>>({});
   const [error, setError] = React.useState<string | null>(null);
   const [done, setDone] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
@@ -30,6 +47,29 @@ export default function CustomerRegisterPage() {
     };
   }, []);
 
+  function validateField(field: RegisterField) {
+    const parsed = RegisterFormSchema.safeParse({
+      fullName,
+      email,
+      phone,
+      password,
+      confirmPassword,
+    });
+    if (parsed.success) {
+      setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+      return;
+    }
+    const flat = parsed.error.flatten().fieldErrors;
+    setFieldErrors((prev) => ({ ...prev, [field]: flat[field]?.[0] }));
+  }
+
+  function clearFieldError(field: RegisterField) {
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+    }
+    if (error) setError(null);
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (offline) {
@@ -37,43 +77,39 @@ export default function CustomerRegisterPage() {
       return;
     }
 
-    const cleanEmail = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setError("Enter a valid email address.");
-      return;
-    }
-    if (fullName.trim().length < 2) {
-      setError("Full name must be at least 2 characters.");
-      return;
-    }
-    const pwCheck = PasswordSchema.safeParse(password);
-    if (!pwCheck.success) {
-      setError(pwCheck.error.issues[0]?.message ?? "Enter a valid password (8–128 characters).");
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
-
-    const phoneCheck = OptionalPhoneSchema.safeParse(phone);
-    if (!phoneCheck.success) {
-      setError(phoneCheck.error.issues[0]?.message ?? "Enter a valid UK (+44) or Ghana (+233) phone number.");
+    const parsed = RegisterFormSchema.safeParse({
+      fullName,
+      email,
+      phone,
+      password,
+      confirmPassword,
+    });
+    if (!parsed.success) {
+      const flat = parsed.error.flatten().fieldErrors;
+      setFieldErrors({
+        fullName: flat.fullName?.[0],
+        email: flat.email?.[0],
+        phone: flat.phone?.[0],
+        password: flat.password?.[0],
+        confirmPassword: flat.confirmPassword?.[0],
+      });
+      setError(null);
       return;
     }
 
     setLoading(true);
     setError(null);
+    setFieldErrors({});
     try {
       const supabase = createBrowserSupabase();
       const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent("/account/shipments")}`;
       const { error: err } = await supabase.auth.signUp({
-        email: cleanEmail,
-        password,
+        email: parsed.data.email,
+        password: parsed.data.password,
         options: {
           data: {
-            full_name: fullName.trim(),
-            phone: phoneCheck.data ?? null,
+            full_name: parsed.data.fullName,
+            phone: parsed.data.phone ?? null,
             kind: "customer",
           },
           emailRedirectTo: callbackUrl,
@@ -122,6 +158,7 @@ export default function CustomerRegisterPage() {
         </div>
       ) : (
         <form
+          noValidate
           onSubmit={handleSubmit}
           className="mt-6 rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4 shadow-[0_14px_34px_-22px_rgba(6,21,56,0.22)]"
         >
@@ -141,9 +178,11 @@ export default function CustomerRegisterPage() {
               minLength={2}
               maxLength={120}
               value={fullName}
+              error={fieldErrors.fullName}
+              onBlur={() => validateField("fullName")}
               onChange={(e) => {
                 setFullName(e.target.value);
-                if (error) setError(null);
+                clearFieldError("fullName");
               }}
               required
             />
@@ -157,32 +196,43 @@ export default function CustomerRegisterPage() {
               id="email"
               type="email"
               autoComplete="email"
+              maxLength={254}
               value={email}
+              error={fieldErrors.email}
+              onBlur={() => validateField("email")}
               onChange={(e) => {
                 setEmail(e.target.value);
-                if (error) setError(null);
+                clearFieldError("email");
               }}
               required
             />
           </div>
 
           <div>
-            <FieldLabel htmlFor="phone">UK or Ghana phone (optional)</FieldLabel>
+            <FieldLabel
+              htmlFor="phone"
+              hint="Optional — UK (+44 / 07...) or Ghana (+233 / 0...) format"
+            >
+              UK or Ghana phone
+            </FieldLabel>
             <TextInput
               id="phone"
               type="tel"
               autoComplete="tel"
+              maxLength={20}
               placeholder="+44 7414 463551 or +233 55 612 1881"
               value={phone}
+              error={fieldErrors.phone}
+              onBlur={() => validateField("phone")}
               onChange={(e) => {
                 setPhone(e.target.value);
-                if (error) setError(null);
+                clearFieldError("phone");
               }}
             />
           </div>
 
           <div>
-            <FieldLabel htmlFor="password" required>
+            <FieldLabel htmlFor="password" required hint="Minimum 8 characters">
               Password (8–128 characters)
             </FieldLabel>
             <TextInput
@@ -192,9 +242,11 @@ export default function CustomerRegisterPage() {
               minLength={8}
               maxLength={128}
               value={password}
+              error={fieldErrors.password}
+              onBlur={() => validateField("password")}
               onChange={(e) => {
                 setPassword(e.target.value);
-                if (error) setError(null);
+                clearFieldError("password");
               }}
               required
             />
@@ -211,9 +263,11 @@ export default function CustomerRegisterPage() {
               minLength={8}
               maxLength={128}
               value={confirmPassword}
+              error={fieldErrors.confirmPassword}
+              onBlur={() => validateField("confirmPassword")}
               onChange={(e) => {
                 setConfirmPassword(e.target.value);
-                if (error) setError(null);
+                clearFieldError("confirmPassword");
               }}
               required
             />
@@ -246,4 +300,3 @@ export default function CustomerRegisterPage() {
     </div>
   );
 }
-

@@ -41,55 +41,85 @@ export function FieldLabel({
 export const TextInput = React.forwardRef<
   HTMLInputElement,
   React.InputHTMLAttributes<HTMLInputElement> & { error?: string }
->(({ className = "", error, ...props }, ref) => (
-  <div>
-    <input
-      ref={ref}
-      aria-invalid={Boolean(error)}
-      className={`w-full min-h-[44px] rounded-[6px] border px-3.5 py-2 text-base text-[#0E1A33] bg-white placeholder:text-[#56627A]/70 focus:border-[#0A2463] ${
-        error ? "border-[#B3141F]" : "border-[#D8DCE6]"
-      } ${className}`}
-      {...props}
-    />
-    {error ? <p className="mt-1 text-sm text-[#B3141F]">{error}</p> : null}
-  </div>
-));
+>(({ className = "", error, id, "aria-describedby": ariaDescribedBy, ...props }, ref) => {
+  const errorId = error && id ? `${id}-error` : undefined;
+  const describedBy = [ariaDescribedBy, errorId].filter(Boolean).join(" ") || undefined;
+  return (
+    <div>
+      <input
+        ref={ref}
+        id={id}
+        aria-invalid={error ? "true" : undefined}
+        aria-describedby={describedBy}
+        className={`w-full min-h-[44px] rounded-[6px] border px-3.5 py-2 text-base text-[#0E1A33] bg-white placeholder:text-[#56627A]/70 focus:border-[#0A2463] ${
+          error ? "border-[#A32D2D]" : "border-[#D8DCE6]"
+        } ${className}`}
+        {...props}
+      />
+      {error ? (
+        <p id={errorId} role="alert" className="mt-1 text-sm text-[#A32D2D]">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+});
 TextInput.displayName = "TextInput";
 
 export const SelectInput = React.forwardRef<
   HTMLSelectElement,
   React.SelectHTMLAttributes<HTMLSelectElement> & { error?: string }
->(({ className = "", error, children, ...props }, ref) => (
-  <div>
-    <select
-      ref={ref}
-      aria-invalid={Boolean(error)}
-      className={`w-full min-h-[44px] rounded-[6px] border px-3.5 py-2 text-base text-[#0E1A33] bg-white focus:border-[#0A2463] ${
-        error ? "border-[#B3141F]" : "border-[#D8DCE6]"
-      } ${className}`}
-      {...props}
-    >
-      {children}
-    </select>
-    {error ? <p className="mt-1 text-sm text-[#B3141F]">{error}</p> : null}
-  </div>
-));
+>(({ className = "", error, id, "aria-describedby": ariaDescribedBy, children, ...props }, ref) => {
+  const errorId = error && id ? `${id}-error` : undefined;
+  const describedBy = [ariaDescribedBy, errorId].filter(Boolean).join(" ") || undefined;
+  return (
+    <div>
+      <select
+        ref={ref}
+        id={id}
+        aria-invalid={error ? "true" : undefined}
+        aria-describedby={describedBy}
+        className={`w-full min-h-[44px] rounded-[6px] border px-3.5 py-2 text-base text-[#0E1A33] bg-white focus:border-[#0A2463] ${
+          error ? "border-[#A32D2D]" : "border-[#D8DCE6]"
+        } ${className}`}
+        {...props}
+      >
+        {children}
+      </select>
+      {error ? (
+        <p id={errorId} role="alert" className="mt-1 text-sm text-[#A32D2D]">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+});
 SelectInput.displayName = "SelectInput";
 
 export const TextareaInput = React.forwardRef<
   HTMLTextAreaElement,
   React.TextareaHTMLAttributes<HTMLTextAreaElement> & { error?: string }
->(({ className = "", error, ...props }, ref) => (
-  <div>
-    <textarea
-      ref={ref}
-      aria-invalid={Boolean(error)}
-      className={`w-full rounded-[6px] border px-3.5 py-2.5 text-base text-[#0E1A33] bg-white placeholder:text-[#56627A]/70 focus:border-[#0A2463] ${
-        error ? "border-[#B3141F]" : "border-[#D8DCE6]"
-      } ${className}`}
-      {...props}
-    />
-    {error ? <p className="mt-1 text-sm text-[#B3141F]">{error}</p> : null}
-  </div>
-));
+>(({ className = "", error, id, "aria-describedby": ariaDescribedBy, ...props }, ref) => {
+  const errorId = error && id ? `${id}-error` : undefined;
+  const describedBy = [ariaDescribedBy, errorId].filter(Boolean).join(" ") || undefined;
+  return (
+    <div>
+      <textarea
+        ref={ref}
+        id={id}
+        aria-invalid={error ? "true" : undefined}
+        aria-describedby={describedBy}
+        className={`w-full rounded-[6px] border px-3.5 py-2.5 text-base text-[#0E1A33] bg-white placeholder:text-[#56627A]/70 focus:border-[#0A2463] ${
+          error ? "border-[#A32D2D]" : "border-[#D8DCE6]"
+        } ${className}`}
+        {...props}
+      />
+      {error ? (
+        <p id={errorId} role="alert" className="mt-1 text-sm text-[#A32D2D]">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+});
 TextareaInput.displayName = "TextareaInput";

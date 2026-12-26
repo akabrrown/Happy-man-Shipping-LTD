@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import { AlertPanel, Button, FieldLabel, TextInput, TextareaInput } from "@hms/ui";

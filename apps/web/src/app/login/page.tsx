@@ -1,9 +1,11 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { WifiOff } from "lucide-react";
+import { z } from "zod";
+import { PasswordSchema } from "@hms/types";
 import { AlertPanel, Button, FieldLabel, TextInput } from "@hms/ui";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
 import { sanitizeRedirectPath } from "@/lib/safe-url";
@@ -14,6 +16,12 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   auth_callback_failed: "We could not complete sign-in from that link. Try again below.",
 };
 
+const EmailFieldSchema = z.string().trim().email("Enter a valid email address");
+const LoginFormSchema = z.object({
+  email: EmailFieldSchema,
+  password: PasswordSchema,
+});
+
 function LoginFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -22,6 +30,7 @@ function LoginFormInner() {
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [fieldErrors, setFieldErrors] = React.useState<{ email?: string; password?: string }>({});
   const [error, setError] = React.useState<string | null>(
     urlError ? (AUTH_ERROR_MESSAGES[urlError] ?? "Sign-in could not be completed.") : null
   );
@@ -42,24 +51,48 @@ function LoginFormInner() {
     };
   }, []);
 
+  function validateField(field: "email" | "password") {
+    if (field === "email") {
+      const res = EmailFieldSchema.safeParse(email);
+      setFieldErrors((prev) => ({
+        ...prev,
+        email: res.success ? undefined : res.error.issues[0]?.message,
+      }));
+    } else {
+      const res = PasswordSchema.safeParse(password);
+      setFieldErrors((prev) => ({
+        ...prev,
+        password: res.success ? undefined : res.error.issues[0]?.message,
+      }));
+    }
+  }
+
   async function handlePasswordLogin(e: React.FormEvent) {
     e.preventDefault();
     if (offline) {
       setError("You are offline. Reconnect to the internet to sign in.");
       return;
     }
-    const cleanEmail = email.trim();
-    if (!cleanEmail) {
-      setError("Enter your email address.");
+
+    const parsed = LoginFormSchema.safeParse({ email, password });
+    if (!parsed.success) {
+      const flat = parsed.error.flatten().fieldErrors;
+      setFieldErrors({
+        email: flat.email?.[0],
+        password: flat.password?.[0],
+      });
+      setError(null);
       return;
     }
+
     setLoading(true);
     setError(null);
+    setFieldErrors({});
     try {
       const supabase = createBrowserSupabase();
       const { error: err } = await supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password,
+        email: parsed.data.email,
+        password: parsed.data.password,
       });
       if (err) {
         setError(err.message);
@@ -75,9 +108,13 @@ function LoginFormInner() {
   }
 
   async function handleMagicLink() {
-    const cleanEmail = email.trim();
-    if (!cleanEmail) {
-      setError("Enter your email address first so we know where to send the sign-in link.");
+    const emailRes = EmailFieldSchema.safeParse(email);
+    if (!emailRes.success) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        email: emailRes.error.issues[0]?.message ?? "Enter a valid email address",
+      }));
+      setError(null);
       return;
     }
     if (offline) {
@@ -91,7 +128,7 @@ function LoginFormInner() {
       const supabase = createBrowserSupabase();
       const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
       const { error: err } = await supabase.auth.signInWithOtp({
-        email: cleanEmail,
+        email: emailRes.data,
         options: { emailRedirectTo: callbackUrl },
       });
       setMagicLoading(false);
@@ -140,6 +177,7 @@ function LoginFormInner() {
       ) : null}
 
       <form
+        noValidate
         onSubmit={handlePasswordLogin}
         className="mt-6 rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4 shadow-[0_14px_34px_-22px_rgba(6,21,56,0.22)]"
       >
@@ -151,9 +189,13 @@ function LoginFormInner() {
             id="email"
             type="email"
             autoComplete="email"
+            maxLength={254}
             value={email}
+            error={fieldErrors.email}
+            onBlur={() => validateField("email")}
             onChange={(e) => {
               setEmail(e.target.value);
+              if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
               if (error) setError(null);
             }}
             required
@@ -175,8 +217,11 @@ function LoginFormInner() {
             minLength={8}
             maxLength={128}
             value={password}
+            error={fieldErrors.password}
+            onBlur={() => validateField("password")}
             onChange={(e) => {
               setPassword(e.target.value);
+              if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: undefined }));
               if (error) setError(null);
             }}
             required
@@ -229,6 +274,3 @@ export default function CustomerLoginPage() {
     </React.Suspense>
   );
 }
-
-
-

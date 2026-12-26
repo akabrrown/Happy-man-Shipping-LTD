@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown, MessageSquare } from "lucide-react";
+import { CreateTicketSchema, ReplyTicketSchema } from "@hms/types";
 import { AlertPanel, Button, FieldLabel, SelectInput, TextareaInput } from "@hms/ui";
 
 interface TicketMessageItem {
@@ -52,6 +53,7 @@ function SupportDeskInner() {
   const [category, setCategory] = React.useState("delay");
   const [shipmentId, setShipmentId] = React.useState(initialShipmentId);
   const [message, setMessage] = React.useState("");
+  const [messageError, setMessageError] = React.useState<string | undefined>(undefined);
   const [submittedRef, setSubmittedRef] = React.useState<string | null>(null);
   const [formError, setFormError] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
@@ -93,8 +95,20 @@ function SupportDeskInner() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const parsed = CreateTicketSchema.safeParse({
+      category,
+      shipmentId: shipmentId || undefined,
+      message,
+    });
+    if (!parsed.success) {
+      const flat = parsed.error.flatten().fieldErrors;
+      setMessageError(flat.message?.[0] ?? "Describe the issue in at least 5 characters");
+      return;
+    }
+
     setSubmitting(true);
     setFormError(null);
+    setMessageError(undefined);
     setSubmittedRef(null);
     try {
       const res = await fetch("/api/v1/tickets", {
@@ -124,7 +138,11 @@ function SupportDeskInner() {
 
   async function handleReply(e: React.FormEvent, ticketId: string) {
     e.preventDefault();
-    if (!replyText.trim()) return;
+    const parsed = ReplyTicketSchema.safeParse({ message: replyText });
+    if (!parsed.success) {
+      setReplyError(parsed.error.issues[0]?.message ?? "Enter a reply message.");
+      return;
+    }
     setReplyingId(ticketId);
     setReplyError(null);
     try {
@@ -171,6 +189,7 @@ function SupportDeskInner() {
 
       {/* New Ticket Form */}
       <form
+        noValidate
         onSubmit={handleSubmit}
         className="max-w-[700px] rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4"
       >
@@ -233,8 +252,15 @@ function SupportDeskInner() {
             maxLength={2000}
             placeholder="Include package numbers, invoice references, or delivery details…"
             value={message}
+            error={messageError}
+            onBlur={() => {
+              if (message.trim().length > 0 && message.trim().length < 5) {
+                setMessageError("Describe the issue in at least 5 characters");
+              }
+            }}
             onChange={(e) => {
               setMessage(e.target.value);
+              if (messageError) setMessageError(undefined);
               if (formError) setFormError(null);
             }}
             required

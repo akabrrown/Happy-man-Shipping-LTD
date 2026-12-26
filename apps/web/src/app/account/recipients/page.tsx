@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { MapPin, Pencil, Plus, Send, Trash2 } from "lucide-react";
+import { SavedRecipientSchema } from "@hms/types";
 import { AlertPanel, Button, FieldLabel, TextInput } from "@hms/ui";
 
 interface RecipientRecord {
@@ -35,6 +36,7 @@ export default function AccountRecipientsPage() {
 
   const [editingId, setEditingId] = React.useState<string | "new" | null>(null);
   const [form, setForm] = React.useState(EMPTY_FORM);
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string | undefined>>({});
   const [saving, setSaving] = React.useState(false);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const [feedback, setFeedback] = React.useState<{ tone: "good" | "problem"; text: string } | null>(
@@ -67,6 +69,7 @@ export default function AccountRecipientsPage() {
   function openNewForm() {
     setEditingId("new");
     setForm(EMPTY_FORM);
+    setFieldErrors({});
     setFeedback(null);
   }
 
@@ -82,13 +85,39 @@ export default function AccountRecipientsPage() {
       landmark: rec.landmark ?? "",
       digitalAddress: rec.digital_address ?? "",
     });
+    setFieldErrors({});
     setFeedback(null);
+  }
+
+  function validateRecipientField(field: keyof typeof EMPTY_FORM) {
+    const parsed = SavedRecipientSchema.safeParse(form);
+    if (parsed.success) {
+      setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+      return;
+    }
+    const flat = parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>;
+    setFieldErrors((prev) => ({ ...prev, [field]: flat[field]?.[0] }));
+  }
+
+  function updateField(field: keyof typeof EMPTY_FORM, value: string) {
+    setForm((f) => ({ ...f, [field]: value }));
+    if (fieldErrors[field]) setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
   }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    const parsed = SavedRecipientSchema.safeParse(form);
+    if (!parsed.success) {
+      const flat = parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>;
+      const next: Record<string, string | undefined> = {};
+      for (const k of Object.keys(flat)) next[k] = flat[k]?.[0];
+      setFieldErrors(next);
+      return;
+    }
+
     setSaving(true);
     setFeedback(null);
+    setFieldErrors({});
     try {
       const isNew = editingId === "new";
       const url = isNew
@@ -102,6 +131,13 @@ export default function AccountRecipientsPage() {
       const data = await res.json();
       setSaving(false);
       if (!res.ok) {
+        if (data.error?.fields) {
+          const next: Record<string, string | undefined> = {};
+          for (const [k, v] of Object.entries(data.error.fields as Record<string, string[]>)) {
+            next[k] = v?.[0];
+          }
+          setFieldErrors(next);
+        }
         setFeedback({
           tone: "problem",
           text: data.error?.message ?? "Check the recipient fields and try again.",
@@ -180,6 +216,7 @@ export default function AccountRecipientsPage() {
 
       {editingId ? (
         <form
+          noValidate
           onSubmit={handleSave}
           className="rounded-[12px] border border-[#0A2463]/25 bg-white p-6 space-y-4 shadow-[0_14px_34px_-22px_rgba(6,21,56,0.2)]"
         >
@@ -195,7 +232,9 @@ export default function AccountRecipientsPage() {
               <TextInput
                 id="rec-name"
                 value={form.fullName}
-                onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))}
+                error={fieldErrors.fullName}
+                onBlur={() => validateRecipientField("fullName")}
+                onChange={(e) => updateField("fullName", e.target.value)}
                 required
               />
             </div>
@@ -208,7 +247,9 @@ export default function AccountRecipientsPage() {
                 type="tel"
                 placeholder="+233 55 612 1881"
                 value={form.phone}
-                onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                error={fieldErrors.phone}
+                onBlur={() => validateRecipientField("phone")}
+                onChange={(e) => updateField("phone", e.target.value)}
                 required
               />
             </div>
@@ -219,7 +260,9 @@ export default function AccountRecipientsPage() {
                 type="tel"
                 placeholder="Defaults to phone above"
                 value={form.whatsapp}
-                onChange={(e) => setForm((f) => ({ ...f, whatsapp: e.target.value }))}
+                error={fieldErrors.whatsapp}
+                onBlur={() => validateRecipientField("whatsapp")}
+                onChange={(e) => updateField("whatsapp", e.target.value)}
               />
             </div>
             <div>
@@ -230,7 +273,9 @@ export default function AccountRecipientsPage() {
                 id="rec-city"
                 placeholder="e.g. Accra, Kumasi, Tema, Takoradi"
                 value={form.city}
-                onChange={(e) => setForm((f) => ({ ...f, city: e.target.value }))}
+                error={fieldErrors.city}
+                onBlur={() => validateRecipientField("city")}
+                onChange={(e) => updateField("city", e.target.value)}
                 required
               />
             </div>
@@ -242,7 +287,9 @@ export default function AccountRecipientsPage() {
                 id="rec-addr"
                 placeholder="House number, street name, community"
                 value={form.addressLine}
-                onChange={(e) => setForm((f) => ({ ...f, addressLine: e.target.value }))}
+                error={fieldErrors.addressLine}
+                onBlur={() => validateRecipientField("addressLine")}
+                onChange={(e) => updateField("addressLine", e.target.value)}
                 required
               />
             </div>
@@ -252,7 +299,8 @@ export default function AccountRecipientsPage() {
                 id="rec-region"
                 placeholder="e.g. Greater Accra, Ashanti, Eastern"
                 value={form.region}
-                onChange={(e) => setForm((f) => ({ ...f, region: e.target.value }))}
+                error={fieldErrors.region}
+                onChange={(e) => updateField("region", e.target.value)}
               />
             </div>
             <div>
@@ -261,7 +309,8 @@ export default function AccountRecipientsPage() {
                 id="rec-gps"
                 placeholder="e.g. GA-184-9021"
                 value={form.digitalAddress}
-                onChange={(e) => setForm((f) => ({ ...f, digitalAddress: e.target.value }))}
+                error={fieldErrors.digitalAddress}
+                onChange={(e) => updateField("digitalAddress", e.target.value)}
               />
             </div>
             <div className="sm:col-span-2">
@@ -270,7 +319,8 @@ export default function AccountRecipientsPage() {
                 id="rec-landmark"
                 placeholder="e.g. Opposite Total Filling Station"
                 value={form.landmark}
-                onChange={(e) => setForm((f) => ({ ...f, landmark: e.target.value }))}
+                error={fieldErrors.landmark}
+                onChange={(e) => updateField("landmark", e.target.value)}
               />
             </div>
           </div>

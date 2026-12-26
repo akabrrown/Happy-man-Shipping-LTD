@@ -1,13 +1,17 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import Link from "next/link";
 import { WifiOff } from "lucide-react";
+import { z } from "zod";
 import { AlertPanel, Button, FieldLabel, TextInput } from "@hms/ui";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
 
+const ResetEmailSchema = z.string().trim().email("Enter a valid email address").max(254);
+
 export default function ResetPasswordPage() {
   const [email, setEmail] = React.useState("");
+  const [emailError, setEmailError] = React.useState<string | undefined>(undefined);
   const [sent, setSent] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -25,25 +29,34 @@ export default function ResetPasswordPage() {
     };
   }, []);
 
+  function validateEmail() {
+    const res = ResetEmailSchema.safeParse(email);
+    setEmailError(res.success ? undefined : res.error.issues[0]?.message);
+  }
+
   async function handleReset(e: React.FormEvent) {
     e.preventDefault();
     if (offline) {
       setError("You are offline. Reconnect to request a password reset email.");
       return;
     }
-    const cleanEmail = email.trim();
-    if (!cleanEmail) {
-      setError("Enter your email address.");
+
+    const parsed = ResetEmailSchema.safeParse(email);
+    if (!parsed.success) {
+      setEmailError(parsed.error.issues[0]?.message ?? "Enter a valid email address");
+      setError(null);
       return;
     }
+
     setLoading(true);
     setError(null);
+    setEmailError(undefined);
     try {
       const supabase = createBrowserSupabase();
       const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
         "/account/settings?mode=recovery"
       )}`;
-      const { error: err } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      const { error: err } = await supabase.auth.resetPasswordForEmail(parsed.data, {
         redirectTo: callbackUrl,
       });
       setLoading(false);
@@ -89,6 +102,7 @@ export default function ResetPasswordPage() {
         </div>
       ) : (
         <form
+          noValidate
           onSubmit={handleReset}
           className="mt-6 rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4 shadow-[0_14px_34px_-22px_rgba(6,21,56,0.22)]"
         >
@@ -105,12 +119,16 @@ export default function ResetPasswordPage() {
               id="reset-email"
               type="email"
               autoComplete="email"
+              maxLength={254}
               value={email}
+              error={emailError}
+              onBlur={validateEmail}
               onChange={(e) => {
                 setEmail(e.target.value);
+                if (emailError) setEmailError(undefined);
                 if (error) setError(null);
               }}
-              required maxLength={254}
+              required
             />
           </div>
           <Button type="submit" variant="primary" className="w-full" loading={loading} disabled={offline}>
@@ -124,4 +142,3 @@ export default function ResetPasswordPage() {
     </div>
   );
 }
-

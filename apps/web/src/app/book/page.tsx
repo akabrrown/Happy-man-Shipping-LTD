@@ -1,8 +1,9 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { CreateBookingSchema } from "@hms/types";
 import { AlertPanel, Button, FieldLabel, SelectInput, TextInput, TextareaInput } from "@hms/ui";
 
 interface InventoryRow {
@@ -73,6 +74,7 @@ function BookPageInner() {
 
   const [submitting, setSubmitting] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string | undefined>>({});
   const [result, setResult] = React.useState<{
     bookingRef: string;
     shipmentId?: string;
@@ -196,54 +198,79 @@ function BookPageInner() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
+    const payload = {
+      quoteId: quoteIdParam,
+      recipientId: selectedRecipientId || undefined,
+      senderName,
+      senderPhone,
+      senderEmail: senderEmail || undefined,
+      pickupAddress:
+        collectionMethod === "pickup"
+          ? { line1: pickupLine1, city: pickupCity, postcode: pickupPostcode }
+          : undefined,
+      recipientName,
+      recipientPhone,
+      recipientAddressLine,
+      recipientCity,
+      recipientRegion: recipientRegion || undefined,
+      recipientLandmark: recipientLandmark || undefined,
+      recipientDigitalAddress: recipientDigitalAddress || undefined,
+      collectionMethod,
+      deliveryMethod,
+      freightMode,
+      packageDescription,
+      packageCategory,
+      inventoryItems: inventory
+        .filter((r) => r.description.trim().length >= 2)
+        .map((r) => ({
+          description: r.description,
+          quantity: Number(r.quantity) || 1,
+          unitValueMinor: r.unitValueGbp ? Math.round(Number(r.unitValueGbp) * 100) : undefined,
+          currency: "GBP" as const,
+          condition: r.condition,
+        })),
+      termsAccepted,
+      whatsappOptIn,
+    };
+
+    const parsed = CreateBookingSchema.safeParse(payload);
+    if (!parsed.success) {
+      const flat = parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>;
+      const next: Record<string, string | undefined> = {};
+      for (const [k, v] of Object.entries(flat)) next[k] = v?.[0];
+      setFieldErrors(next);
+      if (next.senderName || next.senderPhone || next.senderEmail) setStep(1);
+      else if (next.recipientName || next.recipientPhone || next.recipientAddressLine || next.recipientCity) setStep(2);
+      else if (next.packageDescription || next.inventoryItems) setStep(3);
+      else setStep(4);
+      setErrorMsg("Please check the highlighted booking fields.");
+      return;
+    }
+
     const validationError = validateBooking();
     if (validationError) {
       setErrorMsg(validationError);
       return;
     }
+
+    setFieldErrors({});
     setSubmitting(true);
 
     try {
       const res = await fetch("/api/v1/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          quoteId: quoteIdParam,
-          recipientId: selectedRecipientId || undefined,
-          senderName,
-          senderPhone,
-          senderEmail: senderEmail || undefined,
-          pickupAddress:
-            collectionMethod === "pickup"
-              ? { line1: pickupLine1, city: pickupCity, postcode: pickupPostcode }
-              : undefined,
-          recipientName,
-          recipientPhone,
-          recipientAddressLine,
-          recipientCity,
-          recipientRegion: recipientRegion || undefined,
-          recipientLandmark: recipientLandmark || undefined,
-          recipientDigitalAddress: recipientDigitalAddress || undefined,
-          collectionMethod,
-          deliveryMethod,
-          freightMode,
-          packageDescription,
-          packageCategory,
-          inventoryItems: inventory
-            .filter((r) => r.description.trim().length >= 2)
-            .map((r) => ({
-              description: r.description,
-              quantity: Number(r.quantity) || 1,
-              unitValueMinor: r.unitValueGbp ? Math.round(Number(r.unitValueGbp) * 100) : undefined,
-              currency: "GBP",
-              condition: r.condition,
-            })),
-          termsAccepted,
-          whatsappOptIn,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) {
+        if (data.error?.fields) {
+          const next: Record<string, string | undefined> = {};
+          for (const [k, v] of Object.entries(data.error.fields as Record<string, string[]>)) {
+            next[k] = v?.[0];
+          }
+          setFieldErrors(next);
+        }
         setErrorMsg(data.error?.message ?? "Booking could not be submitted.");
         setSubmitting(false);
         return;
@@ -331,22 +358,50 @@ function BookPageInner() {
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="mt-6 rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-5">
+      <form noValidate onSubmit={handleSubmit} className="mt-6 rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-5">
         {step === 1 ? (
           <>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <FieldLabel htmlFor="senderName" required>Sender full name</FieldLabel>
-                <TextInput id="senderName" value={senderName} onChange={(e) => setSenderName(e.target.value)} required />
+                <TextInput
+                  id="senderName"
+                  value={senderName}
+                  error={fieldErrors.senderName}
+                  onChange={(e) => {
+                    setSenderName(e.target.value);
+                    if (fieldErrors.senderName) setFieldErrors((p) => ({ ...p, senderName: undefined }));
+                  }}
+                  required
+                />
               </div>
               <div>
                 <FieldLabel htmlFor="senderPhone" required>Sender phone / WhatsApp</FieldLabel>
-                <TextInput id="senderPhone" value={senderPhone} onChange={(e) => setSenderPhone(e.target.value)} placeholder="+44 7..." required />
+                <TextInput
+                  id="senderPhone"
+                  value={senderPhone}
+                  error={fieldErrors.senderPhone}
+                  onChange={(e) => {
+                    setSenderPhone(e.target.value);
+                    if (fieldErrors.senderPhone) setFieldErrors((p) => ({ ...p, senderPhone: undefined }));
+                  }}
+                  placeholder="+44 7..."
+                  required
+                />
               </div>
             </div>
             <div>
               <FieldLabel htmlFor="senderEmail">Email (optional)</FieldLabel>
-              <TextInput id="senderEmail" type="email" value={senderEmail} onChange={(e) => setSenderEmail(e.target.value)} />
+              <TextInput
+                id="senderEmail"
+                type="email"
+                value={senderEmail}
+                error={fieldErrors.senderEmail}
+                onChange={(e) => {
+                  setSenderEmail(e.target.value);
+                  if (fieldErrors.senderEmail) setFieldErrors((p) => ({ ...p, senderEmail: undefined }));
+                }}
+              />
             </div>
             <div className="flex justify-end">
               <Button type="button" variant="secondary" onClick={() => setStep(2)}>Next: Recipient →</Button>

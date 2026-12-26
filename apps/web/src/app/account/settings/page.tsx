@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
-import { PasswordSchema } from "@hms/types";
+import { PasswordSchema, SavedAddressSchema, UpdateCustomerProfileSchema } from "@hms/types";
 import { AlertPanel, Button, FieldLabel, TextInput } from "@hms/ui";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
 
@@ -39,6 +39,7 @@ function AccountSettingsInner() {
   const [phone, setPhone] = React.useState("");
   const [companyName, setCompanyName] = React.useState("");
   const [savingProfile, setSavingProfile] = React.useState(false);
+  const [profileErrors, setProfileErrors] = React.useState<Record<string, string | undefined>>({});
   const [profileNotice, setProfileNotice] = React.useState<{
     tone: "good" | "problem";
     text: string;
@@ -54,6 +55,7 @@ function AccountSettingsInner() {
     city: "",
     postcode: "",
   });
+  const [addrErrors, setAddrErrors] = React.useState<Record<string, string | undefined>>({});
   const [savingAddr, setSavingAddr] = React.useState(false);
   const [addrNotice, setAddrNotice] = React.useState<{
     tone: "good" | "problem";
@@ -63,6 +65,9 @@ function AccountSettingsInner() {
   // Password update state
   const [newPassword, setNewPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [pwErrors, setPwErrors] = React.useState<{ newPassword?: string; confirmPassword?: string }>(
+    {}
+  );
   const [savingPassword, setSavingPassword] = React.useState(false);
   const [passwordNotice, setPasswordNotice] = React.useState<{
     tone: "good" | "problem";
@@ -146,8 +151,20 @@ function AccountSettingsInner() {
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
+    const parsed = UpdateCustomerProfileSchema.safeParse({ fullName, phone, companyName });
+    if (!parsed.success) {
+      const flat = parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>;
+      setProfileErrors({
+        fullName: flat.fullName?.[0],
+        phone: flat.phone?.[0],
+        companyName: flat.companyName?.[0],
+      });
+      return;
+    }
+
     setSavingProfile(true);
     setProfileNotice(null);
+    setProfileErrors({});
     try {
       const res = await fetch("/api/v1/account/profile", {
         method: "PUT",
@@ -157,6 +174,13 @@ function AccountSettingsInner() {
       const data = await res.json();
       setSavingProfile(false);
       if (!res.ok) {
+        if (data.error?.fields) {
+          const next: Record<string, string | undefined> = {};
+          for (const [k, v] of Object.entries(data.error.fields as Record<string, string[]>)) {
+            next[k] = v?.[0];
+          }
+          setProfileErrors(next);
+        }
         setProfileNotice({
           tone: "problem",
           text: data.error?.message ?? "Could not save profile changes.",
@@ -173,8 +197,22 @@ function AccountSettingsInner() {
 
   async function handleAddAddress(e: React.FormEvent) {
     e.preventDefault();
+    const parsed = SavedAddressSchema.safeParse({ ...addrForm, country: "GB" });
+    if (!parsed.success) {
+      const flat = parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>;
+      setAddrErrors({
+        label: flat.label?.[0],
+        line1: flat.line1?.[0],
+        line2: flat.line2?.[0],
+        city: flat.city?.[0],
+        postcode: flat.postcode?.[0],
+      });
+      return;
+    }
+
     setSavingAddr(true);
     setAddrNotice(null);
+    setAddrErrors({});
     try {
       const res = await fetch("/api/v1/account/addresses", {
         method: "POST",
@@ -184,6 +222,13 @@ function AccountSettingsInner() {
       const data = await res.json();
       setSavingAddr(false);
       if (!res.ok) {
+        if (data.error?.fields) {
+          const next: Record<string, string | undefined> = {};
+          for (const [k, v] of Object.entries(data.error.fields as Record<string, string[]>)) {
+            next[k] = v?.[0];
+          }
+          setAddrErrors(next);
+        }
         setAddrNotice({
           tone: "problem",
           text: data.error?.message ?? "Check your UK pickup address fields.",
@@ -224,18 +269,22 @@ function AccountSettingsInner() {
     e.preventDefault();
     setPasswordNotice(null);
     const check = PasswordSchema.safeParse(newPassword);
+    const nextPwErrors: { newPassword?: string; confirmPassword?: string } = {};
     if (!check.success) {
-      setPasswordNotice({
-        tone: "problem",
-        text: check.error.issues[0]?.message ?? "Password must be 8–128 characters.",
-      });
-      return;
+      nextPwErrors.newPassword =
+        check.error.issues[0]?.message ?? "Password must be 8–128 characters.";
     }
-    if (newPassword !== confirmPassword) {
-      setPasswordNotice({ tone: "problem", text: "New passwords do not match." });
+    if (!confirmPassword) {
+      nextPwErrors.confirmPassword = "Confirm your new password";
+    } else if (newPassword !== confirmPassword) {
+      nextPwErrors.confirmPassword = "New passwords do not match";
+    }
+    if (nextPwErrors.newPassword || nextPwErrors.confirmPassword) {
+      setPwErrors(nextPwErrors);
       return;
     }
 
+    setPwErrors({});
     setSavingPassword(true);
     try {
       const supabase = createBrowserSupabase();
@@ -351,6 +400,7 @@ function AccountSettingsInner() {
 
       {/* 1. Profile Details */}
       <form
+        noValidate
         onSubmit={handleSaveProfile}
         className="rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4"
       >
@@ -373,7 +423,11 @@ function AccountSettingsInner() {
             <TextInput
               id="prof-name"
               value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
+              error={profileErrors.fullName}
+              onChange={(e) => {
+                setFullName(e.target.value);
+                if (profileErrors.fullName) setProfileErrors((p) => ({ ...p, fullName: undefined }));
+              }}
               required
             />
           </div>
@@ -388,7 +442,11 @@ function AccountSettingsInner() {
               type="tel"
               placeholder="+44 7414 463551 or +233 55 612 1881"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              error={profileErrors.phone}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                if (profileErrors.phone) setProfileErrors((p) => ({ ...p, phone: undefined }));
+              }}
             />
           </div>
           <div>
@@ -397,7 +455,11 @@ function AccountSettingsInner() {
               id="prof-company"
               placeholder="For commercial cargo shippers"
               value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
+              error={profileErrors.companyName}
+              onChange={(e) => {
+                setCompanyName(e.target.value);
+                if (profileErrors.companyName) setProfileErrors((p) => ({ ...p, companyName: undefined }));
+              }}
             />
           </div>
         </div>
@@ -435,6 +497,7 @@ function AccountSettingsInner() {
 
         {showAddressForm ? (
           <form
+            noValidate
             onSubmit={handleAddAddress}
             className="rounded-[8px] border border-[#D8DCE6] bg-[#FAF7F0] p-4 space-y-3"
           >
@@ -444,7 +507,11 @@ function AccountSettingsInner() {
                 <TextInput
                   id="addr-label"
                   value={addrForm.label}
-                  onChange={(e) => setAddrForm((f) => ({ ...f, label: e.target.value }))}
+                  error={addrErrors.label}
+                  onChange={(e) => {
+                    setAddrForm((f) => ({ ...f, label: e.target.value }));
+                    if (addrErrors.label) setAddrErrors((p) => ({ ...p, label: undefined }));
+                  }}
                 />
               </div>
               <div>
@@ -455,7 +522,11 @@ function AccountSettingsInner() {
                   id="addr-postcode"
                   placeholder="e.g. LU7 9HL"
                   value={addrForm.postcode}
-                  onChange={(e) => setAddrForm((f) => ({ ...f, postcode: e.target.value }))}
+                  error={addrErrors.postcode}
+                  onChange={(e) => {
+                    setAddrForm((f) => ({ ...f, postcode: e.target.value }));
+                    if (addrErrors.postcode) setAddrErrors((p) => ({ ...p, postcode: undefined }));
+                  }}
                   required
                 />
               </div>
@@ -466,7 +537,11 @@ function AccountSettingsInner() {
                 <TextInput
                   id="addr-line1"
                   value={addrForm.line1}
-                  onChange={(e) => setAddrForm((f) => ({ ...f, line1: e.target.value }))}
+                  error={addrErrors.line1}
+                  onChange={(e) => {
+                    setAddrForm((f) => ({ ...f, line1: e.target.value }));
+                    if (addrErrors.line1) setAddrErrors((p) => ({ ...p, line1: undefined }));
+                  }}
                   required
                 />
               </div>
@@ -475,6 +550,7 @@ function AccountSettingsInner() {
                 <TextInput
                   id="addr-line2"
                   value={addrForm.line2}
+                  error={addrErrors.line2}
                   onChange={(e) => setAddrForm((f) => ({ ...f, line2: e.target.value }))}
                 />
               </div>
@@ -485,7 +561,11 @@ function AccountSettingsInner() {
                 <TextInput
                   id="addr-city"
                   value={addrForm.city}
-                  onChange={(e) => setAddrForm((f) => ({ ...f, city: e.target.value }))}
+                  error={addrErrors.city}
+                  onChange={(e) => {
+                    setAddrForm((f) => ({ ...f, city: e.target.value }));
+                    if (addrErrors.city) setAddrErrors((p) => ({ ...p, city: undefined }));
+                  }}
                   required
                 />
               </div>
@@ -538,6 +618,7 @@ function AccountSettingsInner() {
 
       {/* 3. Password & Security */}
       <form
+        noValidate
         onSubmit={handleUpdatePassword}
         className={`rounded-[12px] border bg-white p-6 space-y-4 ${
           isRecoveryMode ? "border-[#0A2463] ring-2 ring-[#0A2463]/15" : "border-[#D8DCE6]"
@@ -566,7 +647,11 @@ function AccountSettingsInner() {
               minLength={8}
               maxLength={128}
               value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
+              error={pwErrors.newPassword}
+              onChange={(e) => {
+                setNewPassword(e.target.value);
+                if (pwErrors.newPassword) setPwErrors((p) => ({ ...p, newPassword: undefined }));
+              }}
               required
             />
           </div>
@@ -581,7 +666,12 @@ function AccountSettingsInner() {
               minLength={8}
               maxLength={128}
               value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
+              error={pwErrors.confirmPassword}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                if (pwErrors.confirmPassword)
+                  setPwErrors((p) => ({ ...p, confirmPassword: undefined }));
+              }}
               required
             />
           </div>

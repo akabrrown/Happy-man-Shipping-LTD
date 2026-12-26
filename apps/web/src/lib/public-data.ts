@@ -1,4 +1,4 @@
-﻿import { cache } from "react";
+import { cache } from "react";
 import { getPublicClient } from "@hms/database";
 
 export interface DepartureItem {

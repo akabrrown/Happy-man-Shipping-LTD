@@ -1,3 +1,4 @@
+import { createClient } from "@supabase/supabase-js";
 import { createServerSupabase } from "@/lib/supabase-server";
 
 export interface AuthenticatedCustomerContext {
@@ -19,6 +20,15 @@ export interface AuthenticatedCustomerContext {
   };
 }
 
+function getOptionalServiceClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !serviceKey) return null;
+  return createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
 /**
  * Ensures the signed-in Supabase user has a matching `profiles` row and
  * registered `customers` row, and claims any guest quotes/bookings/shipments
@@ -30,12 +40,16 @@ export async function ensureCustomerAccount(
   try {
     const supabase = await createServerSupabase();
     const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+    const rawName =
+      typeof meta.full_name === "string" && meta.full_name.trim().length >= 2
+        ? meta.full_name.trim()
+        : user.email?.split("@")[0] || "Customer";
     const rawPhone =
       typeof meta.phone === "string" && meta.phone.trim().length > 0
         ? meta.phone.trim()
         : user.phone || null;
 
-    // Preferred path: RPC handles provisioning + guest-record claiming.
+    // 1. Preferred path: RPC (migration 0004) handles provisioning + guest-record claiming.
     const { data: customerId } = await supabase.rpc("ensure_customer_account", {
       p_phone: rawPhone,
     });
@@ -49,13 +63,55 @@ export async function ensureCustomerAccount(
       if (customer) return customer;
     }
 
-    // Fallback: rely on the auth trigger (0003) having provisioned the row.
-    const { data: customer } = await supabase
+    // 2. Fallback: rely on auth trigger (migration 0003) having provisioned the row.
+    const { data: existingCustomer } = await supabase
       .from("customers")
       .select("id, profile_id, kind, full_name, phone, email, company_name")
       .eq("profile_id", user.id)
       .maybeSingle();
-    return customer ?? null;
+    if (existingCustomer) return existingCustomer;
+
+    // 3. Server-only service-role fallback when migrations 0003/0004 are not yet applied.
+    const admin = getOptionalServiceClient();
+    if (!admin) return null;
+
+    const { data: existingProfile } = await admin
+      .from("profiles")
+      .select("id, full_name, phone, email")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (!existingProfile) {
+      await admin.from("profiles").insert({
+        id: user.id,
+        kind: "customer",
+        full_name: rawName,
+        phone: rawPhone,
+        email: user.email ?? null,
+        last_seen_at: new Date().toISOString(),
+      });
+    }
+
+    const { data: existingAdminCust } = await admin
+      .from("customers")
+      .select("id, profile_id, kind, full_name, phone, email, company_name")
+      .eq("profile_id", user.id)
+      .maybeSingle();
+    if (existingAdminCust) return existingAdminCust;
+
+    const { data: created } = await admin
+      .from("customers")
+      .insert({
+        profile_id: user.id,
+        kind: "registered",
+        full_name: existingProfile?.full_name ?? rawName,
+        phone: existingProfile?.phone ?? rawPhone,
+        email: user.email ?? null,
+      })
+      .select("id, profile_id, kind, full_name, phone, email, company_name")
+      .single();
+
+    return created ?? null;
   } catch {
     return null;
   }

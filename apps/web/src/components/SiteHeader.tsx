@@ -38,6 +38,7 @@ export function SiteHeader() {
   const [isScrolling, setIsScrolling] = React.useState(false);
   const [trackingInput, setTrackingInput] = React.useState("");
   const navRef = React.useRef<HTMLElement>(null);
+  const menuTriggerRef = React.useRef<HTMLButtonElement>(null);
   const scrollIdleTimerRef = React.useRef<number | null>(null);
 
   React.useEffect(() => {
@@ -90,6 +91,16 @@ export function SiteHeader() {
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
+  }, []);
+
+  const closeMobileMenu = React.useCallback(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    setMenuOpen(false);
+    window.requestAnimationFrame(() => {
+      menuTriggerRef.current?.focus();
+    });
   }, []);
 
   React.useEffect(() => {
@@ -349,6 +360,7 @@ export function SiteHeader() {
             <MessageCircle className="h-5 w-5" aria-hidden="true" />
           </a>
           <button
+            ref={menuTriggerRef}
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-expanded={menuOpen}
@@ -365,13 +377,14 @@ export function SiteHeader() {
       {/* Premium slide-in mobile navigation drawer rendered outside <header> */}
       <div
         aria-hidden={!menuOpen}
+        inert={!menuOpen ? true : undefined}
         className={`fixed inset-0 z-50 transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
           menuOpen ? "pointer-events-auto visible" : "pointer-events-none invisible"
         }`}
       >
         {/* Dark frosted backdrop */}
         <div
-          onClick={() => setMenuOpen(false)}
+          onClick={closeMobileMenu}
           className={`absolute inset-0 bg-[#061538]/50 backdrop-blur-sm transition-opacity duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
             menuOpen ? "opacity-100" : "opacity-0"
           }`}
@@ -390,7 +403,7 @@ export function SiteHeader() {
           <div className="flex items-center justify-between border-b border-[#0A2463]/10 px-5 py-4 shrink-0">
             <Link
               href="/"
-              onClick={() => setMenuOpen(false)}
+              onClick={closeMobileMenu}
               className="flex items-center gap-2.5"
             >
               <img
@@ -404,7 +417,7 @@ export function SiteHeader() {
             </Link>
             <button
               type="button"
-              onClick={() => setMenuOpen(false)}
+              onClick={closeMobileMenu}
               aria-label="Close menu"
               className="flex h-10 w-10 items-center justify-center rounded-full border border-[#0A2463]/12 bg-white text-[#0A2463] hover:bg-[#0A2463] hover:text-white transition-colors cursor-pointer"
             >

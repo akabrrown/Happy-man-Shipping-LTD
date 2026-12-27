@@ -163,6 +163,42 @@ export const OptionalPhoneSchema = z
   .optional()
   .transform((v) => (v && v.length > 0 ? v : undefined));
 
+export const UK_GH_COUNTRY_CODES = ["+44", "+233"] as const;
+export type UkGhCountryCode = (typeof UK_GH_COUNTRY_CODES)[number];
+
+const STRICT_UK_GH_E164_REGEX = /^(\+44[1-9]\d{8,9}|\+233[1-9]\d{8})$/;
+
+/**
+ * Combines a selected UK (+44) or Ghana (+233) country code with a local phone input.
+ * If the user pastes a full international number starting with "+", preserves its country code
+ * so non-UK/GH codes are rejected cleanly by SignupPhoneSchema.
+ */
+export function normalizeUkGhPhone(countryCode: UkGhCountryCode, rawInput: string): string {
+  const cleaned = rawInput.trim().replace(/[\s()-]/g, "");
+  if (!cleaned) return "";
+  if (cleaned.startsWith("+")) {
+    return cleaned;
+  }
+  const withoutLeadingZero = cleaned.startsWith("0") ? cleaned.slice(1) : cleaned;
+  return `${countryCode}${withoutLeadingZero}`;
+}
+
+export const SignupPhoneSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/[\s()-]/g, ""))
+  .refine((v) => v.startsWith("+44") || v.startsWith("+233"), {
+    message: "Only UK (+44) and Ghana (+233) country codes are supported",
+  })
+  .refine((v) => STRICT_UK_GH_E164_REGEX.test(v), {
+    message: "Enter a valid UK (+44, 9–10 digits) or Ghana (+233, 9 digits) phone number",
+  });
+
+export const OptionalSignupPhoneSchema = z
+  .union([SignupPhoneSchema, z.literal("")])
+  .optional()
+  .transform((v) => (v && v.length > 0 ? v : undefined));
+
 export const UpdateCustomerProfileSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your full name").max(120),
   phone: OptionalPhoneSchema,

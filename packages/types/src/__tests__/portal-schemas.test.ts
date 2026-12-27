@@ -3,11 +3,14 @@ import {
   CreateBookingSchema,
   CreateDataRequestSchema,
   CreateTicketSchema,
+  OptionalSignupPhoneSchema,
   PasswordSchema,
   ReplyTicketSchema,
   SavedRecipientSchema,
+  SignupPhoneSchema,
   UpdateConsentSchema,
   UpdateCustomerProfileSchema,
+  normalizeUkGhPhone,
 } from "../schemas";
 
 describe("customer portal schemas", () => {
@@ -133,5 +136,20 @@ describe("customer portal schemas", () => {
     if (parsed.success) {
       expect(parsed.data.recipientId).toBe("2e3b9f50-5e77-41c4-9423-8e4c1d18f5f1");
     }
+  });
+
+  it("enforces strict UK (+44) and Ghana (+233) country codes on signup phone", () => {
+    expect(normalizeUkGhPhone("+44", "07414 463551")).toBe("+447414463551");
+    expect(normalizeUkGhPhone("+233", "055 612 1881")).toBe("+233556121881");
+    expect(normalizeUkGhPhone("+44", "+233 55 612 1881")).toBe("+233556121881");
+    expect(normalizeUkGhPhone("+44", "+1 415 555 2671")).toBe("+14155552671");
+
+    expect(SignupPhoneSchema.safeParse("+447414463551").success).toBe(true);
+    expect(SignupPhoneSchema.safeParse("+233556121881").success).toBe(true);
+    expect(SignupPhoneSchema.safeParse("+14155552671").success).toBe(false);
+    expect(SignupPhoneSchema.safeParse("+2348012345678").success).toBe(false);
+    expect(SignupPhoneSchema.safeParse("07414463551").success).toBe(false);
+    expect(SignupPhoneSchema.safeParse("+2330556121881").success).toBe(false);
+    expect(OptionalSignupPhoneSchema.safeParse("").success).toBe(true);
   });
 });

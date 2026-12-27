@@ -3,7 +3,49 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowUpRight, ChevronDown, ChevronRight, Menu, MessageCircle, Search, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronRight, Menu, MessageCircle, Search, UserRound, X } from "lucide-react";
+import { createBrowserSupabase } from "@/lib/supabase-browser";
+
+interface HeaderAccount {
+  firstName: string;
+}
+
+function useHeaderAccount(): HeaderAccount | null {
+  const [account, setAccount] = React.useState<HeaderAccount | null>(null);
+
+  React.useEffect(() => {
+    let supabase: ReturnType<typeof createBrowserSupabase>;
+    try {
+      supabase = createBrowserSupabase();
+    } catch {
+      return;
+    }
+
+    const toAccount = (
+      user: { email?: string | null; user_metadata?: Record<string, unknown> } | null | undefined
+    ): HeaderAccount | null => {
+      if (!user) return null;
+      const fullName =
+        typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name.trim() : "";
+      const firstName = fullName.split(/\s+/)[0] || user.email?.split("@")[0] || "Account";
+      return { firstName };
+    };
+
+    // getSession reads the local auth cookie only; no network request on public pages.
+    supabase.auth
+      .getSession()
+      .then(({ data }) => setAccount(toAccount(data.session?.user)))
+      .catch(() => setAccount(null));
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAccount(toAccount(session?.user));
+    });
+
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  return account;
+}
 
 interface NavLinkItem {
   href: string;
@@ -37,6 +79,9 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = React.useState(false);
   const [isScrolling, setIsScrolling] = React.useState(false);
   const [trackingInput, setTrackingInput] = React.useState("");
+  const account = useHeaderAccount();
+  const accountHref = account ? "/account/shipments" : "/login";
+  const accountLabel = account ? "My account" : "Sign in";
   const navRef = React.useRef<HTMLElement>(null);
   const menuTriggerRef = React.useRef<HTMLButtonElement>(null);
   const scrollIdleTimerRef = React.useRef<number | null>(null);
@@ -301,10 +346,14 @@ export function SiteHeader() {
             </button>
           </form>
           <Link
-            href="/account/shipments"
-            className="rounded-full border border-[#0A2463]/12 bg-white/70 backdrop-blur-md px-4 py-2 text-[13px] font-semibold text-[#0A2463] hover:bg-white transition-all whitespace-nowrap"
+            href={accountHref}
+            aria-current={pathname.startsWith("/account") ? "page" : undefined}
+            className="inline-flex items-center gap-2 rounded-full border border-[#0A2463]/12 bg-white/70 backdrop-blur-md pl-1.5 pr-4 py-1.5 text-[13px] font-semibold text-[#0A2463] hover:bg-white transition-all whitespace-nowrap"
           >
-            Portal
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0A2463] text-white text-xs font-bold uppercase">
+              {account ? account.firstName.charAt(0) : <UserRound className="h-3.5 w-3.5" aria-hidden="true" />}
+            </span>
+            <span>{accountLabel}</span>
           </Link>
           <Link
             href="/quote"
@@ -330,6 +379,13 @@ export function SiteHeader() {
               Contact
             </Link>
           </nav>
+          <Link
+            href={accountHref}
+            aria-label={accountLabel}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-[#0A2463]/12 bg-white/75 backdrop-blur-md text-[#0A2463] text-xs font-bold uppercase"
+          >
+            {account ? account.firstName.charAt(0) : <UserRound className="h-4 w-4" aria-hidden="true" />}
+          </Link>
           <Link
             href="/quote"
             className="rounded-full bg-[#B3141F] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap"
@@ -359,6 +415,17 @@ export function SiteHeader() {
           >
             <MessageCircle className="h-5 w-5" aria-hidden="true" />
           </a>
+          <Link
+            href={accountHref}
+            aria-label={accountLabel}
+            className={`flex h-11 w-11 items-center justify-center rounded-full border text-sm font-bold uppercase backdrop-blur-md ${
+              account
+                ? "border-[#0A2463] bg-[#0A2463] text-white"
+                : "border-[#0A2463]/12 bg-white/80 text-[#0A2463]"
+            }`}
+          >
+            {account ? account.firstName.charAt(0) : <UserRound className="h-5 w-5" aria-hidden="true" />}
+          </Link>
           <button
             ref={menuTriggerRef}
             type="button"
@@ -525,11 +592,12 @@ export function SiteHeader() {
               </span>
             </Link>
             <Link
-              href="/account/shipments"
+              href={accountHref}
               onClick={() => setMenuOpen(false)}
-              className="flex min-h-[44px] w-full items-center justify-center rounded-full border border-[#0A2463]/15 bg-white text-sm font-semibold text-[#0A2463] hover:bg-[#EEF2F8] transition-colors"
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[#0A2463]/15 bg-white text-sm font-semibold text-[#0A2463] hover:bg-[#EEF2F8] transition-colors"
             >
-              Customer Portal
+              <UserRound className="h-4 w-4" aria-hidden="true" />
+              <span>{account ? `My account · ${account.firstName}` : "Sign in to your account"}</span>
             </Link>
             <p className="pt-1 text-center font-data text-[11px] text-[#56627A]">
               UK +44 7414 463551 · GH +233 55 612 1881

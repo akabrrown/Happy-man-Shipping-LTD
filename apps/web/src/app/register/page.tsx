@@ -4,7 +4,12 @@ import * as React from "react";
 import Link from "next/link";
 import { WifiOff } from "lucide-react";
 import { z } from "zod";
-import { OptionalPhoneSchema, PasswordSchema } from "@hms/types";
+import {
+  OptionalSignupPhoneSchema,
+  PasswordSchema,
+  normalizeUkGhPhone,
+  type UkGhCountryCode,
+} from "@hms/types";
 import { AlertPanel, Button, FieldLabel, TextInput } from "@hms/ui";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
 
@@ -12,7 +17,7 @@ const RegisterFormSchema = z
   .object({
     fullName: z.string().trim().min(2, "Enter your full name (at least 2 characters)").max(120),
     email: z.string().trim().email("Enter a valid email address").max(254),
-    phone: OptionalPhoneSchema,
+    phone: OptionalSignupPhoneSchema,
     password: PasswordSchema,
     confirmPassword: z.string().min(1, "Confirm your password"),
   })
@@ -26,7 +31,8 @@ type RegisterField = "fullName" | "email" | "phone" | "password" | "confirmPassw
 export default function CustomerRegisterPage() {
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
-  const [phone, setPhone] = React.useState("");
+  const [phoneCountry, setPhoneCountry] = React.useState<UkGhCountryCode>("+44");
+  const [phoneLocal, setPhoneLocal] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [fieldErrors, setFieldErrors] = React.useState<Partial<Record<RegisterField, string>>>({});
@@ -47,11 +53,29 @@ export default function CustomerRegisterPage() {
     };
   }, []);
 
+  function getNormalizedPhone() {
+    return normalizeUkGhPhone(phoneCountry, phoneLocal);
+  }
+
+  function handlePhoneLocalChange(raw: string) {
+    const trimmed = raw.trimStart();
+    if (trimmed.startsWith("+44")) {
+      setPhoneCountry("+44");
+      setPhoneLocal(trimmed.slice(3).trimStart());
+    } else if (trimmed.startsWith("+233")) {
+      setPhoneCountry("+233");
+      setPhoneLocal(trimmed.slice(4).trimStart());
+    } else {
+      setPhoneLocal(raw);
+    }
+    clearFieldError("phone");
+  }
+
   function validateField(field: RegisterField) {
     const parsed = RegisterFormSchema.safeParse({
       fullName,
       email,
-      phone,
+      phone: getNormalizedPhone(),
       password,
       confirmPassword,
     });
@@ -80,7 +104,7 @@ export default function CustomerRegisterPage() {
     const parsed = RegisterFormSchema.safeParse({
       fullName,
       email,
-      phone,
+      phone: getNormalizedPhone(),
       password,
       confirmPassword,
     });
@@ -211,24 +235,44 @@ export default function CustomerRegisterPage() {
           <div>
             <FieldLabel
               htmlFor="phone"
-              hint="Optional — UK (+44 / 07...) or Ghana (+233 / 0...) format"
+              hint="Optional — UK (+44) or Ghana (+233) numbers only"
             >
               UK or Ghana phone
             </FieldLabel>
-            <TextInput
-              id="phone"
-              type="tel"
-              autoComplete="tel"
-              maxLength={20}
-              placeholder="+44 7414 463551 or +233 55 612 1881"
-              value={phone}
-              error={fieldErrors.phone}
-              onBlur={() => validateField("phone")}
-              onChange={(e) => {
-                setPhone(e.target.value);
-                clearFieldError("phone");
-              }}
-            />
+            <div className="flex items-start gap-2">
+              <div className="shrink-0">
+                <label htmlFor="phoneCountry" className="sr-only">
+                  Country code
+                </label>
+                <select
+                  id="phoneCountry"
+                  aria-label="Country code (UK or Ghana only)"
+                  value={phoneCountry}
+                  onChange={(e) => {
+                    setPhoneCountry(e.target.value as UkGhCountryCode);
+                    clearFieldError("phone");
+                  }}
+                  className="min-h-[44px] rounded-[6px] border border-[#D8DCE6] bg-white px-2.5 py-2 text-sm font-semibold text-[#0A2463] focus:border-[#0A2463]"
+                >
+                  <option value="+44">UK (+44)</option>
+                  <option value="+233">GH (+233)</option>
+                </select>
+              </div>
+              <div className="min-w-0 flex-1">
+                <TextInput
+                  id="phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel-national"
+                  maxLength={16}
+                  placeholder={phoneCountry === "+44" ? "7414 463551" : "55 612 1881"}
+                  value={phoneLocal}
+                  error={fieldErrors.phone}
+                  onBlur={() => validateField("phone")}
+                  onChange={(e) => handlePhoneLocalChange(e.target.value)}
+                />
+              </div>
+            </div>
           </div>
 
           <div>

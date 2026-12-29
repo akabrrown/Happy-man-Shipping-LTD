@@ -24,7 +24,7 @@ export function SiteFooter() {
         <div>
           <Link
             href="/"
-            className="inline-flex items-center rounded-[0.85rem] bg-white px-3.5 py-2 shadow-[0_10px_28px_-14px_rgba(0,0,0,0.45)]"
+            className="hms-logo-surface inline-flex items-center overflow-hidden rounded-xl bg-white px-3 py-1.5 shadow-[0_10px_28px_-14px_rgba(0,0,0,0.45)]"
             aria-label="Happy Men Shipping Ltd. Home"
           >
             <img
@@ -47,16 +47,30 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <p className="font-condensed text-xs text-[#C9A24B]">UK Warehouse &amp; Drop-Off</p>
+          <p className="font-condensed text-xs text-[#C9A24B]">
+            UK Warehouse &amp; Drop-Off
+          </p>
           <p className="mt-3 flex items-start gap-2 text-sm text-[#D8DCE6]/90">
             <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-[#C9A24B]" aria-hidden="true" />
             <span>Freeman&apos;s Yard, LU7 9HL, United Kingdom</span>
           </p>
           <p className="mt-2.5 flex items-center gap-2 font-data text-sm text-white">
             <Phone className="h-4 w-4 shrink-0 text-[#C9A24B]" aria-hidden="true" />
-            <span>+44 7414 463551</span>
+            <a
+              href="tel:+447414463551"
+              className="hover:text-[#F4E6C1] hover:underline transition-colors"
+            >
+              +44 7414 463551
+            </a>
           </p>
-          <p className="mt-1 pl-6 font-data text-sm text-[#D8DCE6]/80">+44 7344 934623</p>
+          <p className="mt-1 pl-6 font-data text-sm text-[#D8DCE6]/80">
+            <a
+              href="tel:+447344934623"
+              className="hover:text-white hover:underline transition-colors"
+            >
+              +44 7344 934623
+            </a>
+          </p>
         </div>
 
         <div>
@@ -67,22 +81,34 @@ export function SiteFooter() {
           </p>
           <p className="mt-2.5 flex items-center gap-2 font-data text-sm text-white">
             <Phone className="h-4 w-4 shrink-0 text-[#C9A24B]" aria-hidden="true" />
-            <span>+233 55 612 1881</span>
+            <a
+              href="tel:+233556121881"
+              className="hover:text-[#F4E6C1] hover:underline transition-colors"
+            >
+              +233 55 612 1881
+            </a>
           </p>
           <p className="mt-1.5 flex items-center gap-2 text-sm text-[#D8DCE6]/80">
             <Mail className="h-4 w-4 shrink-0 text-[#C9A24B]" aria-hidden="true" />
-            <span>bookings@happymenshipping.co.uk</span>
+            <a
+              href="mailto:bookings@happymenshipping.co.uk"
+              className="hover:text-white hover:underline transition-colors break-all"
+            >
+              bookings@happymenshipping.co.uk
+            </a>
           </p>
         </div>
 
         <div>
-          <p className="font-condensed text-xs text-[#C9A24B]">Policies & Legal</p>
+          <p className="font-condensed text-xs text-[#C9A24B]">
+            Policies &amp; Legal
+          </p>
           <ul className="mt-3 space-y-2 text-sm">
             {POLICY_LINKS.map((p) => (
               <li key={p.href}>
                 <Link
                   href={p.href}
-                  className="inline-block text-[#D8DCE6]/80 hover:text-white underline-offset-4 hover:underline transition-all duration-200 hover:translate-x-0.5"
+                  className="inline-block text-[#D8DCE6]/80 hover:text-white underline-offset-4 hover:underline transition-[color,transform] duration-200 hover:translate-x-0.5"
                 >
                   {p.label}
                 </Link>
@@ -92,8 +118,14 @@ export function SiteFooter() {
         </div>
       </ScrollReveal>
 
-      <div className="border-t border-white/10 py-5 px-4 text-center text-xs text-[#D8DCE6]/70">
-        © {new Date().getFullYear()} Happy Men Shipping Ltd. All rights reserved.
+      <div className="border-t border-white/10 pt-5 pb-24 md:pb-5 px-4 text-center text-xs text-[#D8DCE6]/70">
+        <span>
+          © {new Date().getFullYear()} Happy Men Shipping Ltd. All rights reserved.
+        </span>
+        <span aria-hidden="true" className="mx-2 text-white/30">
+          ·
+        </span>
+        <span className="text-[#D8DCE6]/60">Powered by Codey Dev</span>
       </div>
     </footer>
   );

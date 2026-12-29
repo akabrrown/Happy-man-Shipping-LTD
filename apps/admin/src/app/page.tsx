@@ -1,7 +1,19 @@
-import { createAdminServerSupabase, getStaffContext, hasAnyRole } from "@/lib/admin-auth";
-import Link from "next/link";
+import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/AdminShell";
+import {
+  AdminAnalyticsDashboard,
+  type DailyVolumePoint,
+  type MethodBreakdownItem,
+  type PipelineStageCount,
+} from "@/components/AdminAnalyticsDashboard";
+
+function formatShortDay(isoDate: string): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  if (!y || !m || !d) return isoDate;
+  return `${d} ${months[m - 1] ?? ""}`;
+}
 
 export default async function AdminHomePage() {
   const ctx = await getStaffContext();
@@ -9,86 +21,209 @@ export default async function AdminHomePage() {
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
   const supabase = await createAdminServerSupabase();
+
   const [
+    { data: shipments },
+    { data: invoices },
+    { data: payments },
     { count: newQuotes },
     { count: pendingBookings },
-    { count: activeShipments },
     { count: openTickets },
     { count: pendingApprovals },
     { count: failedNotifications },
-    { count: unpaidInvoices },
+    { count: pendingSpn },
+    { count: pendingRefunds },
   ] = await Promise.all([
+    supabase
+      .from("shipments")
+      .select("status, freight_mode, created_at")
+      .order("created_at", { ascending: false })
+      .limit(1000),
+    supabase.from("invoices").select("currency, status, total_minor").neq("status", "draft").limit(1000),
+    supabase
+      .from("payments")
+      .select("currency, amount_minor, method, provider, status")
+      .eq("status", "succeeded")
+      .limit(1000),
     supabase.from("quotes").select("id", { count: "exact", head: true }).eq("status", "new"),
     supabase.from("bookings").select("id", { count: "exact", head: true }).eq("status", "submitted"),
-    supabase.from("shipments").select("id", { count: "exact", head: true }).not("status", "in", "(delivered,cancelled)"),
     supabase.from("tickets").select("id", { count: "exact", head: true }).eq("status", "open"),
     supabase.from("approvals").select("id", { count: "exact", head: true }).eq("status", "pending"),
-    supabase.from("notification_outbox").select("id", { count: "exact", head: true }).eq("needs_call", true),
-    supabase.from("invoices").select("id", { count: "exact", head: true }).in("status", ["issued", "part_paid"]),
+    supabase
+      .from("notification_outbox")
+      .select("id", { count: "exact", head: true })
+      .eq("needs_call", true),
+    supabase
+      .from("consignments")
+      .select("id", { count: "exact", head: true })
+      .eq("mode", "sea")
+      .is("spn_code", null),
+    supabase.from("refunds").select("id", { count: "exact", head: true }).eq("status", "pending"),
   ]);
+
+  const shipRows = shipments ?? [];
+  const invRows = invoices ?? [];
+  const payRows = payments ?? [];
+
+  // Build 30-day daily Sea vs Air series
+  const today = new Date();
+  const bucketMap = new Map<string, { sea: number; air: number }>();
+  const dayKeys: string[] = [];
+  for (let i = 29; i >= 0; i--) {
+    const dt = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - i));
+    const key = dt.toISOString().slice(0, 10);
+    dayKeys.push(key);
+    bucketMap.set(key, { sea: 0, air: 0 });
+  }
+
+  let activeShipments = 0;
+  let deliveredShipments = 0;
+  let seaCount = 0;
+  let airCount = 0;
+  let bookedCount = 0;
+  let ukHubCount = 0;
+  let inTransitCount = 0;
+  let ghCustomsCount = 0;
+  let readyForDispatch = 0;
+  let deliveryFailed = 0;
+
+  for (const s of shipRows) {
+    if (s.freight_mode === "air") airCount += 1;
+    else seaCount += 1;
+
+    const dayKey = typeof s.created_at === "string" ? s.created_at.slice(0, 10) : "";
+    const bucket = bucketMap.get(dayKey);
+    if (bucket) {
+      if (s.freight_mode === "air") bucket.air += 1;
+      else bucket.sea += 1;
+    }
+
+    if (s.status === "delivered") {
+      deliveredShipments += 1;
+    } else if (s.status !== "cancelled") {
+      activeShipments += 1;
+    }
+
+    switch (s.status) {
+      case "booking_received":
+        bookedCount += 1;
+        break;
+      case "received_uk":
+      case "inspected":
+        ukHubCount += 1;
+        break;
+      case "dispatched":
+      case "in_transit":
+        inTransitCount += 1;
+        break;
+      case "arrived_gh":
+      case "customs_clearance":
+      case "on_hold":
+        ghCustomsCount += 1;
+        break;
+      case "ready_for_collection":
+      case "out_for_delivery":
+        readyForDispatch += 1;
+        break;
+      case "delivery_failed":
+        deliveryFailed += 1;
+        readyForDispatch += 1;
+        break;
+      default:
+        break;
+    }
+  }
+
+  const dailyVolume30d: DailyVolumePoint[] = dayKeys.map((date) => {
+    const b = bucketMap.get(date) ?? { sea: 0, air: 0 };
+    return { date, label: formatShortDay(date), sea: b.sea, air: b.air };
+  });
+
+  const pipeline: PipelineStageCount[] = [
+    { key: "booked", label: "Booked / Awaiting UK intake", count: bookedCount, tone: "navy" },
+    { key: "uk_hub", label: "UK Warehouse (LU7 9HL)", count: ukHubCount, tone: "navy" },
+    { key: "transit", label: "Dispatched / In transit", count: inTransitCount, tone: "brass" },
+    { key: "gh_customs", label: "Ghana arrival & customs", count: ghCustomsCount, tone: "brass" },
+    { key: "dispatch", label: "Ready / Out for delivery", count: readyForDispatch, tone: "crimson" },
+    { key: "delivered", label: "Delivered in Ghana", count: deliveredShipments, tone: "emerald" },
+  ];
+
+  // Financial aggregates by currency
+  let collectedGbpMinor = 0;
+  let collectedGhsMinor = 0;
+  const channelCounts = new Map<string, number>();
+
+  for (const p of payRows) {
+    const amt = Number(p.amount_minor ?? 0);
+    if (p.currency === "GHS") collectedGhsMinor += amt;
+    else collectedGbpMinor += amt;
+
+    const label =
+      p.provider === "paystack"
+        ? "Paystack (MoMo / Card)"
+        : p.provider === "stripe"
+        ? "Stripe (UK Card / Apple Pay)"
+        : p.method === "mobile_money"
+        ? "Branch Mobile Money"
+        : p.method === "uk_bank" || p.method === "gh_bank"
+        ? "Bank Transfer"
+        : "Branch Cash";
+    channelCounts.set(label, (channelCounts.get(label) ?? 0) + 1);
+  }
+
+  let unpaidInvoices = 0;
+  let outstandingGbpMinor = 0;
+  let outstandingGhsMinor = 0;
+  for (const inv of invRows) {
+    if (inv.status === "issued" || inv.status === "part_paid") {
+      unpaidInvoices += 1;
+      const amt = Number(inv.total_minor ?? 0);
+      if (inv.currency === "GHS") outstandingGhsMinor += amt;
+      else outstandingGbpMinor += amt;
+    }
+  }
+
+  const totalPayCount = payRows.length;
+  const paymentMix: MethodBreakdownItem[] = Array.from(channelCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([label, count]) => ({
+      label,
+      count,
+      pct: totalPayCount > 0 ? Math.round((count / totalPayCount) * 100) : 0,
+    }));
 
   return (
     <AdminShell staffName={ctx.fullName} roles={ctx.roles}>
-      <h1 className="font-display text-3xl text-[#0A2463]">Operations home</h1>
-      <p className="mt-1 text-sm text-[#56627A]">
-        Role-scoped overview for {ctx.fullName}
-      </p>
-
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {hasAnyRole(ctx, ["super_admin", "ops_manager", "support"]) ? (
-          <Link href="/quotes" className="rounded-[8px] border border-[#D8DCE6] bg-white p-5 hover:border-[#0A2463]">
-            <p className="font-condensed text-xs text-[#56627A]">NEW QUOTES</p>
-            <p className="mt-1 font-data text-3xl text-[#0A2463]">{newQuotes ?? 0}</p>
-            <p className="mt-1 text-xs text-[#56627A]">Target response &lt; 4 working hours</p>
-          </Link>
-        ) : null}
-
-        {hasAnyRole(ctx, ["super_admin", "ops_manager", "support"]) ? (
-          <Link href="/bookings" className="rounded-[8px] border border-[#D8DCE6] bg-white p-5 hover:border-[#0A2463]">
-            <p className="font-condensed text-xs text-[#56627A]">BOOKINGS TO APPROVE</p>
-            <p className="mt-1 font-data text-3xl text-[#0A2463]">{pendingBookings ?? 0}</p>
-            <p className="mt-1 text-xs text-[#56627A]">Review before collection</p>
-          </Link>
-        ) : null}
-
-        <Link href="/shipments" className="rounded-[8px] border border-[#D8DCE6] bg-white p-5 hover:border-[#0A2463]">
-          <p className="font-condensed text-xs text-[#56627A]">ACTIVE SHIPMENTS</p>
-          <p className="mt-1 font-data text-3xl text-[#0A2463]">{activeShipments ?? 0}</p>
-          <p className="mt-1 text-xs text-[#56627A]">UK &amp; Ghana pipeline</p>
-        </Link>
-
-        {hasAnyRole(ctx, ["super_admin", "ops_manager", "finance"]) ? (
-          <Link href="/invoices" className="rounded-[8px] border border-[#D8DCE6] bg-white p-5 hover:border-[#0A2463]">
-            <p className="font-condensed text-xs text-[#56627A]">OPEN INVOICES</p>
-            <p className="mt-1 font-data text-3xl text-[#B3141F]">{unpaidInvoices ?? 0}</p>
-            <p className="mt-1 text-xs text-[#56627A]">Issued &amp; part-paid balances</p>
-          </Link>
-        ) : null}
-
-        {hasAnyRole(ctx, ["super_admin", "ops_manager"]) ? (
-          <Link href="/content/approvals" className="rounded-[8px] border border-[#D8DCE6] bg-white p-5 hover:border-[#0A2463]">
-            <p className="font-condensed text-xs text-[#56627A]">PENDING APPROVALS</p>
-            <p className="mt-1 font-data text-3xl text-[#0A2463]">{pendingApprovals ?? 0}</p>
-            <p className="mt-1 text-xs text-[#56627A]">CMS, refunds, discounts</p>
-          </Link>
-        ) : null}
-
-        {hasAnyRole(ctx, ["super_admin", "ops_manager", "support"]) ? (
-          <Link href="/tickets" className="rounded-[8px] border border-[#D8DCE6] bg-white p-5 hover:border-[#0A2463]">
-            <p className="font-condensed text-xs text-[#56627A]">OPEN TICKETS</p>
-            <p className="mt-1 font-data text-3xl text-[#0A2463]">{openTickets ?? 0}</p>
-            <p className="mt-1 text-xs text-[#56627A]">Customer &amp; WhatsApp enquiries</p>
-          </Link>
-        ) : null}
-
-        {hasAnyRole(ctx, ["super_admin", "ops_manager", "support"]) ? (
-          <div className="rounded-[8px] border border-[#D8DCE6] bg-white p-5">
-            <p className="font-condensed text-xs text-[#56627A]">NEEDS PHONE CALL</p>
-            <p className="mt-1 font-data text-3xl text-[#F2B33D]">{failedNotifications ?? 0}</p>
-            <p className="mt-1 text-xs text-[#56627A]">Failed automated alerts</p>
-          </div>
-        ) : null}
-      </div>
+      <AdminAnalyticsDashboard
+        data={{
+          staffName: ctx.fullName,
+          roles: ctx.roles,
+          dailyVolume30d,
+          pipeline,
+          totals: {
+            activeShipments,
+            deliveredShipments,
+            totalShipments: shipRows.length,
+            seaCount,
+            airCount,
+            newQuotes: newQuotes ?? 0,
+            pendingBookings: pendingBookings ?? 0,
+            openTickets: openTickets ?? 0,
+            pendingApprovals: pendingApprovals ?? 0,
+            failedNotifications: failedNotifications ?? 0,
+            unpaidInvoices,
+            pendingSpn: pendingSpn ?? 0,
+            readyForDispatch,
+            deliveryFailed,
+            pendingRefunds: pendingRefunds ?? 0,
+            collectedGbpMinor,
+            collectedGhsMinor,
+            outstandingGbpMinor,
+            outstandingGhsMinor,
+          },
+          paymentMix,
+        }}
+      />
     </AdminShell>
   );
 }

@@ -2,7 +2,15 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { MapPin, Pencil, Plus, Send, Trash2 } from "lucide-react";
+import {
+  MapPin,
+  MessageCircle,
+  Pencil,
+  Phone,
+  Plus,
+  Send,
+  Trash2,
+} from "lucide-react";
 import { SavedRecipientSchema } from "@hms/types";
 import { AlertPanel, Button, FieldLabel, TextInput } from "@hms/ui";
 
@@ -29,6 +37,17 @@ const EMPTY_FORM = {
   digitalAddress: "",
 };
 
+function getInitials(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((s) => s[0]?.toUpperCase())
+      .join("") || "GH"
+  );
+}
+
 export default function AccountRecipientsPage() {
   const [recipients, setRecipients] = React.useState<RecipientRecord[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -36,12 +55,15 @@ export default function AccountRecipientsPage() {
 
   const [editingId, setEditingId] = React.useState<string | "new" | null>(null);
   const [form, setForm] = React.useState(EMPTY_FORM);
-  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string | undefined>>({});
+  const [fieldErrors, setFieldErrors] = React.useState<
+    Record<string, string | undefined>
+  >({});
   const [saving, setSaving] = React.useState(false);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
-  const [feedback, setFeedback] = React.useState<{ tone: "good" | "problem"; text: string } | null>(
-    null
-  );
+  const [feedback, setFeedback] = React.useState<{
+    tone: "good" | "problem";
+    text: string;
+  } | null>(null);
 
   const loadRecipients = React.useCallback(async () => {
     setLoading(true);
@@ -95,20 +117,27 @@ export default function AccountRecipientsPage() {
       setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
       return;
     }
-    const flat = parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>;
+    const flat = parsed.error.flatten().fieldErrors as Record<
+      string,
+      string[] | undefined
+    >;
     setFieldErrors((prev) => ({ ...prev, [field]: flat[field]?.[0] }));
   }
 
   function updateField(field: keyof typeof EMPTY_FORM, value: string) {
     setForm((f) => ({ ...f, [field]: value }));
-    if (fieldErrors[field]) setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+    if (fieldErrors[field])
+      setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
   }
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     const parsed = SavedRecipientSchema.safeParse(form);
     if (!parsed.success) {
-      const flat = parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>;
+      const flat = parsed.error.flatten().fieldErrors as Record<
+        string,
+        string[] | undefined
+      >;
       const next: Record<string, string | undefined> = {};
       for (const k of Object.keys(flat)) next[k] = flat[k]?.[0];
       setFieldErrors(next);
@@ -133,20 +162,26 @@ export default function AccountRecipientsPage() {
       if (!res.ok) {
         if (data.error?.fields) {
           const next: Record<string, string | undefined> = {};
-          for (const [k, v] of Object.entries(data.error.fields as Record<string, string[]>)) {
+          for (const [k, v] of Object.entries(
+            data.error.fields as Record<string, string[]>
+          )) {
             next[k] = v?.[0];
           }
           setFieldErrors(next);
         }
         setFeedback({
           tone: "problem",
-          text: data.error?.message ?? "Check the recipient fields and try again.",
+          text:
+            data.error?.message ?? "Check the recipient fields and try again.",
         });
         return;
       }
       if (isNew) {
         setRecipients((prev) => [data.recipient, ...prev]);
-        setFeedback({ tone: "good", text: "Ghana recipient saved to your address book." });
+        setFeedback({
+          tone: "good",
+          text: "Ghana recipient saved to your address book.",
+        });
       } else {
         setRecipients((prev) =>
           prev.map((r) => (r.id === data.recipient.id ? data.recipient : r))
@@ -165,9 +200,12 @@ export default function AccountRecipientsPage() {
     setDeletingId(id);
     setFeedback(null);
     try {
-      const res = await fetch(`/api/v1/account/recipients/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(
+        `/api/v1/account/recipients/${encodeURIComponent(id)}`,
+        {
+          method: "DELETE",
+        }
+      );
       const data = await res.json();
       setDeletingId(null);
       if (!res.ok) {
@@ -181,29 +219,36 @@ export default function AccountRecipientsPage() {
       setFeedback({ tone: "good", text: "Recipient removed." });
     } catch {
       setDeletingId(null);
-      setFeedback({ tone: "problem", text: "Network error deleting recipient." });
+      setFeedback({
+        tone: "problem",
+        text: "Network error deleting recipient.",
+      });
     }
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-condensed text-xs tracking-wider uppercase text-[#56627A]">
-            Delivery Directory
-          </p>
-          <h1 className="font-display text-3xl text-[#0A2463]">Saved Ghana recipients</h1>
-          <p className="mt-1 text-sm text-[#56627A]">
-            Save family, household, or business delivery contacts in Ghana for one-tap booking.
+    <div className="space-y-8">
+      {/* Clean Page Header */}
+      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[#E4E7EE] pb-6">
+        <div className="space-y-1">
+          <h1 className="font-display text-3xl tracking-[-0.02em] text-[#0A2463]">
+            Ghana recipients
+          </h1>
+          <p className="text-sm text-[#56627A]">
+            Save family, household, or business delivery contacts with GhanaPostGPS codes and landmarks.
           </p>
         </div>
         {editingId !== "new" ? (
-          <Button type="button" variant="primary" onClick={openNewForm}>
-            <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Add recipient
-          </Button>
+          <button
+            type="button"
+            onClick={openNewForm}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] bg-[#0A2463] px-4 text-xs font-semibold text-white hover:bg-[#061538] active:scale-[0.98] transition-[background-color,transform] cursor-pointer shrink-0"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Add recipient</span>
+          </button>
         ) : null}
-      </div>
+      </header>
 
       {feedback ? (
         <AlertPanel
@@ -218,11 +263,18 @@ export default function AccountRecipientsPage() {
         <form
           noValidate
           onSubmit={handleSave}
-          className="rounded-[12px] border border-[#0A2463]/25 bg-white p-6 space-y-4 shadow-[0_14px_34px_-22px_rgba(6,21,56,0.2)]"
+          className="rounded-[12px] border border-[#0A2463]/30 bg-white p-6 space-y-5"
         >
-          <h2 className="font-display text-xl text-[#0A2463]">
-            {editingId === "new" ? "New Ghana recipient" : "Edit Ghana recipient"}
-          </h2>
+          <div className="border-b border-[#EEF1F6] pb-4">
+            <h2 className="font-display text-lg text-[#0A2463]">
+              {editingId === "new"
+                ? "New Ghana recipient"
+                : "Edit Ghana recipient"}
+            </h2>
+            <p className="text-xs text-[#56627A]">
+              Include a landmark and GhanaPostGPS code so our Nsawam and regional riders locate the address quickly.
+            </p>
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -254,7 +306,9 @@ export default function AccountRecipientsPage() {
               />
             </div>
             <div>
-              <FieldLabel htmlFor="rec-wa">WhatsApp number (if different)</FieldLabel>
+              <FieldLabel htmlFor="rec-wa">
+                WhatsApp number (if different)
+              </FieldLabel>
               <TextInput
                 id="rec-wa"
                 type="tel"
@@ -304,7 +358,9 @@ export default function AccountRecipientsPage() {
               />
             </div>
             <div>
-              <FieldLabel htmlFor="rec-gps">GhanaPostGPS digital address</FieldLabel>
+              <FieldLabel htmlFor="rec-gps">
+                GhanaPostGPS digital address
+              </FieldLabel>
               <TextInput
                 id="rec-gps"
                 placeholder="e.g. GA-184-9021"
@@ -314,7 +370,9 @@ export default function AccountRecipientsPage() {
               />
             </div>
             <div className="sm:col-span-2">
-              <FieldLabel htmlFor="rec-landmark">Nearest landmark (helps our Ghana riders)</FieldLabel>
+              <FieldLabel htmlFor="rec-landmark">
+                Nearest landmark (helps our Ghana riders)
+              </FieldLabel>
               <TextInput
                 id="rec-landmark"
                 placeholder="e.g. Opposite Total Filling Station"
@@ -325,7 +383,7 @@ export default function AccountRecipientsPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#EEF1F6]">
             <Button type="submit" variant="primary" loading={saving}>
               {editingId === "new" ? "Save recipient" : "Update recipient"}
             </Button>
@@ -342,9 +400,13 @@ export default function AccountRecipientsPage() {
       ) : null}
 
       {loading ? (
-        <div className="grid gap-3 sm:grid-cols-2" role="status" aria-label="Loading saved recipients">
-          <div className="h-36 animate-pulse rounded-[12px] border border-[#D8DCE6] bg-white" />
-          <div className="h-36 animate-pulse rounded-[12px] border border-[#D8DCE6] bg-white" />
+        <div
+          className="grid gap-4 sm:grid-cols-2"
+          role="status"
+          aria-label="Loading saved recipients"
+        >
+          <div className="h-40 animate-pulse rounded-[12px] border border-[#E4E7EE] bg-white" />
+          <div className="h-40 animate-pulse rounded-[12px] border border-[#E4E7EE] bg-white" />
         </div>
       ) : loadError ? (
         <div className="space-y-3">
@@ -356,50 +418,88 @@ export default function AccountRecipientsPage() {
           </Button>
         </div>
       ) : recipients.length === 0 ? (
-        <div className="rounded-[12px] border border-[#D8DCE6] bg-white p-8">
-          <p className="font-display text-xl text-[#0A2463]">No saved Ghana recipients yet</p>
-          <p className="mt-1.5 text-sm text-[#56627A]">
-            Recipients added here or during a shipment booking are stored automatically so you never have to re-type Ghana addresses or GhanaPostGPS codes.
-          </p>
+        <div className="rounded-[12px] border border-[#E4E7EE] bg-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="space-y-1 max-w-[480px]">
+            <h2 className="font-display text-xl text-[#0A2463]">
+              No saved Ghana recipients yet
+            </h2>
+            <p className="text-sm text-[#56627A]">
+              Add your family, household, or business delivery contacts once and select them in one tap during booking.
+            </p>
+          </div>
           {editingId !== "new" ? (
-            <Button type="button" variant="primary" className="mt-4" onClick={openNewForm}>
-              Add your first recipient
+            <Button type="button" variant="primary" onClick={openNewForm}>
+              <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              Add recipient
             </Button>
           ) : null}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {recipients.map((rec) => (
-            <div
+            <article
               key={rec.id}
-              className="flex flex-col justify-between rounded-[12px] border border-[#D8DCE6] bg-white p-5 space-y-4"
+              className="flex flex-col justify-between rounded-[12px] border border-[#E4E7EE] bg-white p-5 space-y-4 hover:border-[#0A2463]/35 transition-colors"
             >
-              <div className="space-y-1.5">
+              <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-semibold text-base text-[#0A2463]">{rec.full_name}</h3>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EEF2F8] font-display text-xs font-semibold text-[#0A2463]">
+                      {getInitials(rec.full_name)}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold text-[#0E1A33] truncate">
+                        {rec.full_name}
+                      </h3>
+                      <p className="text-xs text-[#56627A] truncate">
+                        {rec.city}
+                        {rec.region ? `, ${rec.region}` : ""}
+                      </p>
+                    </div>
+                  </div>
                   {rec.digital_address ? (
-                    <span className="rounded-full bg-[#EEF2F8] px-2.5 py-0.5 font-data text-[11px] font-semibold text-[#0A2463]">
+                    <span className="shrink-0 rounded-full bg-[#EEF2F8] px-2.5 py-0.5 font-data text-[11px] font-semibold text-[#0A2463]">
                       {rec.digital_address}
                     </span>
                   ) : null}
                 </div>
-                <p className="font-data text-xs text-[#0E1A33]">{rec.phone}</p>
+
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#4A5568]">
+                  <span className="inline-flex items-center gap-1.5 font-data">
+                    <Phone className="h-3.5 w-3.5 text-[#7A869A]" aria-hidden="true" />
+                    <span>{rec.phone}</span>
+                  </span>
+                  {rec.whatsapp && rec.whatsapp !== rec.phone ? (
+                    <span className="inline-flex items-center gap-1.5 font-data text-[#1E6B3A]">
+                      <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{rec.whatsapp}</span>
+                    </span>
+                  ) : null}
+                </div>
+
                 <p className="flex items-start gap-1.5 text-xs text-[#56627A]">
-                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0A2463]" aria-hidden="true" />
+                  <MapPin
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7A869A]"
+                    aria-hidden="true"
+                  />
                   <span>
                     {rec.address_line}, {rec.city}
                     {rec.region ? `, ${rec.region}` : ""}
                   </span>
                 </p>
+
                 {rec.landmark ? (
-                  <p className="text-xs text-[#56627A]">Landmark: {rec.landmark}</p>
+                  <p className="text-xs text-[#4A5568]">
+                    <strong className="font-semibold text-[#0E1A33]">Landmark: </strong>
+                    {rec.landmark}
+                  </p>
                 ) : null}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EEF2F8] pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EEF1F6] pt-3.5">
                 <Link
                   href={`/book?recipientId=${encodeURIComponent(rec.id)}`}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] bg-[#0A2463] px-3 text-xs font-semibold text-white hover:bg-[#061538]"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] bg-[#0A2463] px-3 text-xs font-semibold text-white hover:bg-[#061538] transition-colors"
                 >
                   <Send className="h-3 w-3" aria-hidden="true" />
                   <span>Ship to recipient</span>
@@ -409,7 +509,7 @@ export default function AccountRecipientsPage() {
                     type="button"
                     onClick={() => openEditForm(rec)}
                     aria-label={`Edit ${rec.full_name}`}
-                    className="inline-flex min-h-[36px] items-center gap-1 rounded-[6px] border border-[#D8DCE6] px-2.5 text-xs font-semibold text-[#0A2463] hover:bg-[#EEF2F8] cursor-pointer"
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-[8px] border border-[#D8DCE6] px-2.5 text-xs font-semibold text-[#0A2463] hover:bg-[#F5F7FB] transition-colors cursor-pointer"
                   >
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Edit</span>
@@ -419,13 +519,13 @@ export default function AccountRecipientsPage() {
                     disabled={deletingId === rec.id}
                     onClick={() => handleDelete(rec.id)}
                     aria-label={`Remove ${rec.full_name}`}
-                    className="inline-flex min-h-[36px] items-center gap-1 rounded-[6px] border border-[#D8DCE6] px-2.5 text-xs font-semibold text-[#B3141F] hover:bg-[#B3141F]/[0.06] disabled:opacity-50 cursor-pointer"
+                    className="inline-flex min-h-[36px] items-center justify-center rounded-[8px] border border-[#D8DCE6] px-2.5 text-xs text-[#9F2F2D] hover:bg-[#FDEBEC] disabled:opacity-50 transition-colors cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}

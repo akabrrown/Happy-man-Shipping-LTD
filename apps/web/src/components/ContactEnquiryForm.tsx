@@ -80,7 +80,7 @@ export function ContactEnquiryForm() {
           </div>
         ) : null}
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <FieldLabel htmlFor="enq-name" required>Full name</FieldLabel>

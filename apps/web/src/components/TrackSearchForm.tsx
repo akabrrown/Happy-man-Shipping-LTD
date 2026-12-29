@@ -46,7 +46,7 @@ export function TrackSearchForm({ initialValue = "" }: { initialValue?: string }
 
   return (
     <div>
-      <form onSubmit={onSubmit} className="flex flex-col sm:flex-row gap-3">
+      <form noValidate onSubmit={onSubmit} className="flex flex-col sm:flex-row gap-3">
         <label htmlFor="tracking-no-input" className="sr-only">
           Tracking number
         </label>

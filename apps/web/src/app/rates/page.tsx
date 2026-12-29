@@ -37,8 +37,7 @@ const PAYMENT_METHODS = [
 export default function RatesPage() {
   return (
     <div className="mx-auto max-w-[1200px] px-4 md:px-6 py-14 md:py-20">
-      <span className="hms-eyebrow">Shipping Rates</span>
-      <h1 className="mt-4 font-display text-4xl md:text-5xl text-[#0A2463]">
+      <h1 className="font-display text-4xl md:text-5xl text-[#0A2463]">
         Custom pricing tailored to your cargo
       </h1>
       <p className="mt-4 max-w-[68ch] text-base md:text-lg text-[#56627A]">
@@ -127,7 +126,7 @@ export default function RatesPage() {
       <div className="mt-9">
         <Link
           href="/quote"
-          className="group inline-flex min-h-[52px] items-center gap-3 rounded-full bg-[#B3141F] pl-6 pr-2 py-2 text-base font-semibold text-white shadow-[0_12px_28px_-12px_rgba(179,20,31,0.65)] hover:bg-[#8E0E17] transition-all"
+          className="group inline-flex min-h-[52px] items-center gap-3 rounded-full bg-[#B3141F] pl-6 pr-2 py-2 text-base font-semibold text-white shadow-[0_12px_28px_-12px_rgba(179,20,31,0.65)] hover:bg-[#8E0E17] transition-colors"
         >
           <span>Request your custom quote</span>
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">

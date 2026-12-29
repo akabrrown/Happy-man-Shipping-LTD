@@ -39,6 +39,13 @@
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
     overflow-x: clip;
+    caret-color: var(--hms-navy);
+    scrollbar-color: rgba(10, 36, 99, 0.28) transparent;
+  }
+
+  ::selection {
+    background-color: var(--hms-navy);
+    color: var(--hms-ivory);
   }
 
   body {
@@ -49,8 +56,21 @@
     overflow-x: clip;
   }
 
+  a {
+    text-underline-offset: 0.2em;
+  }
+
   a, button {
     touch-action: manipulation;
+  }
+
+  select {
+    background-color: var(--hms-paper);
+    color: var(--hms-ink);
+  }
+
+  h1, h2, h3 {
+    scroll-margin-top: 5.5rem;
   }
 
   h1, h2, .font-display {
@@ -63,6 +83,7 @@
   :focus-visible {
     outline: 3px solid var(--hms-navy);
     outline-offset: 2px;
+    transition: none;
   }
 }
 
@@ -82,6 +103,16 @@
   font-family: var(--font-mono);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+
+/* Visually hidden scrollbar while keeping wheel/trackpad/touch scrolling active */
+.hms-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hms-no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Luxury Double-Bezel (Doppelrand) Nested Architecture */
@@ -300,4 +331,274 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ==========================================================================
+   Calibrated Midnight Navy Dark Mode (html[data-theme="dark"])
+   ========================================================================== */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --hms-ivory: #07122B;
+  --hms-mist: #12234C;
+  --hms-paper: #0D1B3E;
+  --hms-ink: #F1F5F9;
+  --hms-slate: #A3B4D4;
+  --hms-line: #1E3363;
+  caret-color: #E6C77A;
+  scrollbar-color: rgba(163, 180, 212, 0.35) transparent;
+}
+
+html[data-theme="dark"] body {
+  background-color: #07122B;
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] ::selection {
+  background-color: #C9A24B;
+  color: #061538;
+}
+
+html[data-theme="dark"] :focus-visible {
+  outline: 3px solid #E6C77A;
+  outline-offset: 2px;
+  transition: none;
+}
+
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] .font-display {
+  color: #F8FAFC;
+}
+
+/* Native form controls (Windows <select> & inputs dark fix) */
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background-color: #091533;
+  color: #F1F5F9;
+  border-color: #22386B;
+}
+
+html[data-theme="dark"] select option {
+  background-color: #0D1B3E;
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #7D91B8;
+}
+
+/* Semantic surface overrides (100% coverage across web, admin, ui) */
+html[data-theme="dark"] .bg-\[\#FAF7F0\],
+html[data-theme="dark"] .bg-\[\#FAF7F0\]\/96,
+html[data-theme="dark"] .bg-\[\#FAF7F0\]\/80,
+html[data-theme="dark"] .bg-\[\#FAF7F0\]\/75,
+html[data-theme="dark"] .bg-\[\#FAF7F0\]\/72,
+html[data-theme="dark"] .bg-\[\#FAF7F0\]\/70,
+html[data-theme="dark"] .bg-\[\#FAF7F0\]\/60,
+html[data-theme="dark"] .bg-\[\#FAF7F0\]\/50,
+html[data-theme="dark"] .bg-\[\#FAF7F0\]\/30 {
+  background-color: #0B1838;
+}
+
+html[data-theme="dark"] .bg-\[\#FAF7F0\]\/96 {
+  background-color: rgba(7, 18, 43, 0.96);
+}
+
+html[data-theme="dark"] .bg-\[\#FAF7F0\]\/72 {
+  background-color: rgba(7, 18, 43, 0.82);
+}
+
+html[data-theme="dark"] .bg-\[\#FAF7F0\]\/30 {
+  background-color: rgba(7, 18, 43, 0.55);
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/95,
+html[data-theme="dark"] .bg-white\/92,
+html[data-theme="dark"] .bg-white\/90,
+html[data-theme="dark"] .bg-white\/88,
+html[data-theme="dark"] .bg-white\/85,
+html[data-theme="dark"] .bg-white\/80,
+html[data-theme="dark"] .bg-white\/75,
+html[data-theme="dark"] .bg-white\/70,
+html[data-theme="dark"] .bg-white\/65 {
+  background-color: #0D1B3E;
+}
+
+html[data-theme="dark"] .bg-white\/95,
+html[data-theme="dark"] .bg-white\/92,
+html[data-theme="dark"] .bg-white\/90,
+html[data-theme="dark"] .bg-white\/88,
+html[data-theme="dark"] .bg-white\/85 {
+  background-color: rgba(13, 27, 62, 0.92);
+}
+
+html[data-theme="dark"] .bg-\[\#FAFBFD\],
+html[data-theme="dark"] .bg-\[\#F7F9FC\],
+html[data-theme="dark"] .bg-\[\#F7F9FD\],
+html[data-theme="dark"] .bg-\[\#F5F7FB\],
+html[data-theme="dark"] .bg-\[\#F2F4F8\],
+html[data-theme="dark"] .bg-\[\#F2F5FA\],
+html[data-theme="dark"] .bg-\[\#F0F2F7\],
+html[data-theme="dark"] .bg-\[\#EEF1F6\],
+html[data-theme="dark"] .bg-\[\#EEF2F8\],
+html[data-theme="dark"] .bg-\[\#EEF2F8\]\/80,
+html[data-theme="dark"] .bg-\[\#EEF2F8\]\/60,
+html[data-theme="dark"] .bg-\[\#E9EDF5\],
+html[data-theme="dark"] .bg-\[\#D8DCE6\] {
+  background-color: #132552;
+}
+
+html[data-theme="dark"] .bg-\[\#CBD3E1\] {
+  background-color: #29417A;
+}
+
+html[data-theme="dark"] .bg-\[\#0A2463\]\/\[0\.06\],
+html[data-theme="dark"] .bg-\[\#0A2463\]\/\[0\.05\],
+html[data-theme="dark"] .bg-\[\#0A2463\]\/\[0\.04\],
+html[data-theme="dark"] .bg-\[\#0A2463\]\/10,
+html[data-theme="dark"] .bg-\[\#0A2463\]\/12 {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#FAFBFD\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#F7F9FC\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#F5F7FB\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#EEF2F8\]:hover,
+html[data-theme="dark"] .hover\:bg-white:hover,
+html[data-theme="dark"] .hover\:bg-\[\#0A2463\]\/\[0\.06\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#0A2463\]\/\[0\.05\]:hover,
+html[data-theme="dark"] .hover\:bg-\[\#0A2463\]\/\[0\.04\]:hover {
+  background-color: #1A3168;
+}
+
+/* Primary navy buttons & active pills stand out cleanly on dark navy cards */
+html[data-theme="dark"] a.bg-\[\#0A2463\],
+html[data-theme="dark"] button.bg-\[\#0A2463\] {
+  background-color: #1842A8;
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] a.bg-\[\#0A2463\]:hover,
+html[data-theme="dark"] button.bg-\[\#0A2463\]:hover {
+  background-color: #2050C4;
+}
+
+/* AlertPanel & pastel status badge surfaces on dark */
+html[data-theme="dark"] .bg-\[\#EDF3EC\],
+html[data-theme="dark"] .bg-\[\#F0FDF4\],
+html[data-theme="dark"] .bg-\[\#DFEBDD\] {
+  background-color: rgba(30, 107, 58, 0.24);
+}
+html[data-theme="dark"] .bg-\[\#FBF3DB\],
+html[data-theme="dark"] .bg-\[\#FBF6E8\],
+html[data-theme="dark"] .bg-\[\#FFFBEB\] {
+  background-color: rgba(201, 162, 75, 0.2);
+}
+html[data-theme="dark"] .bg-\[\#FDEBEC\],
+html[data-theme="dark"] .bg-\[\#FDF2F2\] {
+  background-color: rgba(179, 20, 31, 0.24);
+}
+
+/* Keep dark ink on bright amber/gold badges & buttons */
+html[data-theme="dark"] .bg-\[\#F2B33D\],
+html[data-theme="dark"] .bg-\[\#C9A24B\] {
+  color: #061538;
+}
+
+/* Hairline borders & dividers */
+html[data-theme="dark"] .border-\[\#E4E7EE\],
+html[data-theme="dark"] .border-\[\#D8DCE6\],
+html[data-theme="dark"] .border-\[\#EEF1F6\],
+html[data-theme="dark"] .border-\[\#EEF2F8\],
+html[data-theme="dark"] .border-\[\#F0F2F7\],
+html[data-theme="dark"] .border-\[\#0A2463\]\/8,
+html[data-theme="dark"] .border-\[\#0A2463\]\/10,
+html[data-theme="dark"] .border-\[\#0A2463\]\/12,
+html[data-theme="dark"] .border-\[\#0A2463\]\/15,
+html[data-theme="dark"] .border-\[\#0A2463\]\/25,
+html[data-theme="dark"] .border-\[\#0A2463\]\/30,
+html[data-theme="dark"] .border-\[\#0A2463\]\/35,
+html[data-theme="dark"] .border-\[\#0A2463\]\/40,
+html[data-theme="dark"] .border-white\/90,
+html[data-theme="dark"] .border-white\/60 {
+  border-color: #20376B;
+}
+
+html[data-theme="dark"] .border-\[\#0A2463\] {
+  border-color: #3D69D1;
+}
+
+html[data-theme="dark"] .border-\[\#E5D3A1\] {
+  border-color: rgba(201, 162, 75, 0.45);
+}
+
+html[data-theme="dark"] .border-\[\#F3D1D3\] {
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+html[data-theme="dark"] .divide-\[\#EEF1F6\] > :not(:last-child),
+html[data-theme="dark"] .divide-\[\#EEF2F8\] > :not(:last-child),
+html[data-theme="dark"] .divide-\[\#D8DCE6\] > :not(:last-child),
+html[data-theme="dark"] .divide-\[\#0A2463\]\/\[0\.07\] > :not(:last-child) {
+  border-color: #1B2E59;
+}
+
+/* Ink & text contrast overrides (WCAG AA+ on dark navy) */
+html[data-theme="dark"] .text-\[\#0A2463\],
+html[data-theme="dark"] .text-\[\#0E1A33\] {
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] .text-\[\#4A5568\],
+html[data-theme="dark"] .text-\[\#56627A\] {
+  color: #A9BAD9;
+}
+
+html[data-theme="dark"] .text-\[\#64748B\],
+html[data-theme="dark"] .text-\[\#7A869A\],
+html[data-theme="dark"] .text-\[\#8A94A6\],
+html[data-theme="dark"] .text-\[\#56627A\]\/70,
+html[data-theme="dark"] .text-\[\#56627A\]\/60 {
+  color: #8EA3C8;
+}
+
+html[data-theme="dark"] .text-\[\#1E6B3A\] {
+  color: #6EE7A0;
+}
+
+html[data-theme="dark"] .text-\[\#956400\],
+html[data-theme="dark"] .text-\[\#7C5B12\] {
+  color: #F3D17A;
+}
+
+html[data-theme="dark"] .text-\[\#B3141F\],
+html[data-theme="dark"] .text-\[\#8E0E17\],
+html[data-theme="dark"] .text-\[\#9F2F2D\],
+html[data-theme="dark"] .text-\[\#A32D2D\] {
+  color: #FCA5A5;
+}
+
+/* Bezel & glass surfaces */
+html[data-theme="dark"] .hms-bezel-shell {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="dark"] .hms-bezel-core {
+  background: #0D1B3E;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme="dark"] .hms-glass-dropdown {
+  background: rgba(13, 27, 62, 0.94);
+  border-color: #243B70;
+}
+
+/* Keep brand logo seamless on a true white surface in both modes (placed last so .bg-white overrides never darken it) */
+html[data-theme="dark"] .hms-logo-surface {
+  background-color: #FFFFFF !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
 }

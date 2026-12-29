@@ -77,7 +77,7 @@ export function HeroDualWidget() {
             role="tab"
             aria-selected={tab === "quote"}
             onClick={() => setTab("quote")}
-            className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full text-sm font-semibold transition-all duration-300 cursor-pointer ${
+            className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full text-sm font-semibold transition-[background-color,color,box-shadow] duration-300 cursor-pointer ${
               tab === "quote"
                 ? "bg-white text-[#0A2463] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)]"
                 : "text-white/80 hover:text-white"
@@ -91,7 +91,7 @@ export function HeroDualWidget() {
             role="tab"
             aria-selected={tab === "track"}
             onClick={() => setTab("track")}
-            className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full text-sm font-semibold transition-all duration-300 cursor-pointer ${
+            className={`inline-flex min-h-[42px] items-center justify-center gap-2 rounded-full text-sm font-semibold transition-[background-color,color,box-shadow] duration-300 cursor-pointer ${
               tab === "track"
                 ? "bg-white text-[#0A2463] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)]"
                 : "text-white/80 hover:text-white"
@@ -103,7 +103,7 @@ export function HeroDualWidget() {
         </div>
 
         {tab === "quote" ? (
-          <form onSubmit={handleQuickQuote} className="mt-5 space-y-4">
+          <form noValidate onSubmit={handleQuickQuote} className="mt-5 space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="hq-origin" className="block text-xs font-semibold text-white/90 mb-1">
@@ -161,7 +161,7 @@ export function HeroDualWidget() {
 
             <button
               type="submit"
-              className="group w-full inline-flex min-h-[50px] items-center justify-between rounded-full bg-[#B3141F] pl-6 pr-2 py-2 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgba(179,20,31,0.75)] hover:bg-[#8E0E17] active:scale-[0.98] transition-all cursor-pointer"
+              className="group w-full inline-flex min-h-[50px] items-center justify-between rounded-full bg-[#B3141F] pl-6 pr-2 py-2 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgba(179,20,31,0.75)] hover:bg-[#8E0E17] active:scale-[0.98] transition-[background-color,transform] cursor-pointer"
             >
               <span>Continue to custom quote</span>
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/18 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
@@ -174,7 +174,7 @@ export function HeroDualWidget() {
             </p>
           </form>
         ) : (
-          <form onSubmit={handleTrack} className="mt-5 space-y-4">
+          <form noValidate onSubmit={handleTrack} className="mt-5 space-y-4">
             <div>
               <label htmlFor="ht-number" className="block text-xs font-semibold text-white/90 mb-1">
                 HMS tracking number
@@ -191,7 +191,7 @@ export function HeroDualWidget() {
 
             <button
               type="submit"
-              className="group w-full inline-flex min-h-[50px] items-center justify-between rounded-full bg-[#C9A24B] pl-6 pr-2 py-2 text-sm font-semibold text-[#061538] hover:bg-[#d8b460] active:scale-[0.98] transition-all cursor-pointer"
+              className="group w-full inline-flex min-h-[50px] items-center justify-between rounded-full bg-[#C9A24B] pl-6 pr-2 py-2 text-sm font-semibold text-[#061538] hover:bg-[#d8b460] active:scale-[0.98] transition-[background-color,transform] cursor-pointer"
             >
               <span>Track shipment status</span>
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#061538]/12 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">

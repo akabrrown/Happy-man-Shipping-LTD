@@ -1,7 +1,11 @@
 import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import { redirect } from "next/navigation";
-import { formatMoney } from "@hms/types";
 import { AdminShell } from "@/components/AdminShell";
+import {
+  PaymentRecorder,
+  type AdminPaymentRow,
+  type OpenInvoiceOption,
+} from "@/components/PaymentRecorder";
 
 export default async function AdminPaymentsPage() {
   const ctx = await getStaffContext();
@@ -9,41 +13,26 @@ export default async function AdminPaymentsPage() {
   if (ctx.requiresMfa && ctx.aal !== "aal2") redirect("/mfa");
 
   const supabase = await createAdminServerSupabase();
-  const { data: payments } = await supabase
-    .from("payments")
-    .select("id, method, provider, status, amount_minor, currency, reference, fx_rate, paid_at")
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const [{ data: payments }, { data: openInvoices }] = await Promise.all([
+    supabase
+      .from("payments")
+      .select("id, method, provider, status, amount_minor, currency, reference, fx_rate, paid_at")
+      .order("created_at", { ascending: false })
+      .limit(50),
+    supabase
+      .from("invoices")
+      .select("id, number, currency, total_minor")
+      .in("status", ["issued", "part_paid"])
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
 
   return (
     <AdminShell staffName={ctx.fullName} roles={ctx.roles}>
-      <h1 className="font-display text-3xl text-[#0A2463]">Payments</h1>
-      <div className="mt-6 overflow-x-auto rounded-[8px] border border-[#D8DCE6] bg-white">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-[#D8DCE6] bg-[#EEF2F8] font-condensed text-xs text-[#56627A]">
-            <tr>
-              <th className="p-3">Method</th>
-              <th className="p-3">Provider</th>
-              <th className="p-3">Amount</th>
-              <th className="p-3">FX Rate</th>
-              <th className="p-3">Reference</th>
-              <th className="p-3">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#D8DCE6]">
-            {(payments ?? []).map((p: any) => (
-              <tr key={p.id}>
-                <td className="p-3 text-xs">{p.method}</td>
-                <td className="p-3 uppercase font-condensed text-xs">{p.provider}</td>
-                <td className="p-3 font-data">{formatMoney(p.amount_minor, p.currency)}</td>
-                <td className="p-3 font-data text-xs">{p.fx_rate ?? "—"}</td>
-                <td className="p-3 font-data text-xs">{p.reference ?? "—"}</td>
-                <td className="p-3 uppercase font-condensed text-xs">{p.status}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <PaymentRecorder
+        initialPayments={(payments ?? []) as AdminPaymentRow[]}
+        openInvoices={(openInvoices ?? []) as OpenInvoiceOption[]}
+      />
     </AdminShell>
   );
 }

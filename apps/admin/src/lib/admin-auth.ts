@@ -54,23 +54,27 @@ export async function getStaffContext(): Promise<StaffContext | null> {
     } = await supabase.auth.getUser();
     if (!user) return null;
 
-    const [{ data: profile }, { data: roleRows }] = await Promise.all([
+    const [{ data: profile }, { data: roleRows }, { data: aalData }] = await Promise.all([
       supabase.from("profiles").select("full_name, active, kind").eq("id", user.id).maybeSingle(),
       supabase.from("staff_roles").select("role").eq("user_id", user.id),
+      supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
     ]);
 
     if (!profile || !profile.active || profile.kind !== "staff") return null;
     const roles = (roleRows ?? []).map((r: any) => r.role as AppRole);
     if (roles.length === 0) return null;
 
-    const requiresMfa = roles.some((r: AppRole) => MFA_REQUIRED_ROLES.includes(r));
+    const enforceMfa =
+      process.env.NODE_ENV === "production" || process.env.ADMIN_ENFORCE_MFA === "true";
+    const requiresMfa =
+      enforceMfa && roles.some((r: AppRole) => MFA_REQUIRED_ROLES.includes(r));
     return {
       userId: user.id,
       email: user.email ?? "",
       fullName: profile.full_name,
       roles,
       requiresMfa,
-      aal: null,
+      aal: aalData?.currentLevel ?? null,
     };
   } catch {
     return null;

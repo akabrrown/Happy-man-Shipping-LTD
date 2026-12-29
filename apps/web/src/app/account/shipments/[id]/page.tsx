@@ -1,7 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CreditCard, FileText } from "lucide-react";
-import { formatMoney, SHIPMENT_STATUS_LABELS, type CurrencyCode, type ShipmentStatus } from "@hms/types";
+import {
+  ArrowLeft,
+  Calendar,
+  CreditCard,
+  FileText,
+  LifeBuoy,
+  MapPin,
+  Phone,
+  Plane,
+  Ship,
+} from "lucide-react";
+import {
+  formatMoney,
+  SHIPMENT_STATUS_LABELS,
+  type CurrencyCode,
+  type ShipmentStatus,
+} from "@hms/types";
 import { RouteTimeline, StatusChip, type RouteNode } from "@hms/ui";
 import { createServerSupabase } from "@/lib/supabase-server";
 import { ShipmentBookingActions } from "@/components/ShipmentBookingActions";
@@ -57,63 +72,110 @@ export default async function AccountShipmentDetailPage({
     }>;
   }>;
 
-  const recipient = Array.isArray(shipment.recipient) ? shipment.recipient[0] : shipment.recipient;
-  const booking = Array.isArray(shipment.booking) ? shipment.booking[0] : shipment.booking;
-  const invoices = ((shipment.invoices ?? []) as Array<{
-    id: string;
-    number: string | null;
-    currency: CurrencyCode;
-    status: string;
-    total_minor: number;
-  }>).filter((inv) => inv.status !== "draft");
+  const recipient = Array.isArray(shipment.recipient)
+    ? shipment.recipient[0]
+    : shipment.recipient;
+  const booking = Array.isArray(shipment.booking)
+    ? shipment.booking[0]
+    : shipment.booking;
+  const invoices = (
+    (shipment.invoices ?? []) as Array<{
+      id: string;
+      number: string | null;
+      currency: CurrencyCode;
+      status: string;
+      total_minor: number;
+    }>
+  ).filter((inv) => inv.status !== "draft");
+
+  const isAir = shipment.freight_mode === "air";
+  const recipientInitials = recipient?.full_name
+    ? recipient.full_name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((s: string) => s[0]?.toUpperCase())
+        .join("")
+    : "GH";
 
   return (
-    <div className="space-y-6">
-      <Link
-        href="/account/shipments"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A2463] hover:text-[#B3141F]"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>All shipments</span>
-      </Link>
+    <div className="space-y-8">
+      {/* Clean Page Header */}
+      <header className="space-y-3 border-b border-[#E4E7EE] pb-6">
+        <Link
+          href="/account/shipments"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#56627A] hover:text-[#0A2463] transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>All shipments</span>
+        </Link>
 
-      <div className="rounded-[12px] border border-[#D8DCE6] bg-white p-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="font-condensed text-xs tracking-wider uppercase text-[#56627A]">
-            Shipment Detail {booking?.ref ? `· Booking ${booking.ref}` : ""}
-          </p>
-          <h1 className="mt-0.5 font-data text-2xl font-semibold text-[#0A2463]">
-            {shipment.tracking_no}
-          </h1>
-          <p className="mt-1 text-xs text-[#56627A] uppercase">
-            {shipment.freight_mode} freight ·{" "}
-            {shipment.delivery_method === "home_delivery"
-              ? "Ghana door delivery"
-              : "Nsawam branch pickup"}
-            {shipment.estimated_arrival ? ` · Est. arrival ${shipment.estimated_arrival}` : ""}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <StatusChip status={shipment.status} />
-          <Link
-            href={`/account/support?shipmentId=${shipment.id}`}
-            className="inline-flex min-h-[38px] items-center rounded-[6px] border border-[#D8DCE6] bg-white px-3.5 py-2 text-xs font-semibold text-[#0A2463] hover:bg-[#EEF2F8]"
-          >
-            Report an issue
-          </Link>
-        </div>
-      </div>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-2">
+            <h1 className="font-data text-2xl sm:text-3xl font-semibold tracking-tight text-[#0A2463]">
+              {shipment.tracking_no}
+            </h1>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#56627A]">
+              {booking?.ref ? (
+                <span className="font-data text-[#0E1A33]">Booking {booking.ref}</span>
+              ) : null}
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F2F4F8] px-2.5 py-0.5 font-medium uppercase text-[#4A5568]">
+                {isAir ? (
+                  <Plane className="h-3 w-3" aria-hidden="true" />
+                ) : (
+                  <Ship className="h-3 w-3" aria-hidden="true" />
+                )}
+                <span>{shipment.freight_mode} freight</span>
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F2F4F8] px-2.5 py-0.5 font-medium text-[#4A5568]">
+                <MapPin className="h-3 w-3" aria-hidden="true" />
+                <span>
+                  {shipment.delivery_method === "home_delivery"
+                    ? "Ghana door delivery"
+                    : "Nsawam branch pickup"}
+                </span>
+              </span>
+              {shipment.estimated_arrival ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FBF3DB] px-2.5 py-0.5 font-medium text-[#956400] tabular-nums">
+                  <Calendar className="h-3 w-3" aria-hidden="true" />
+                  <span>ETA {shipment.estimated_arrival}</span>
+                </span>
+              ) : null}
+            </div>
+          </div>
 
-      {shipment.status === "booking_received" && booking && booking.status !== "cancelled" ? (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <StatusChip status={shipment.status} />
+            <Link
+              href={`/account/support?shipmentId=${shipment.id}`}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-[8px] border border-[#D8DCE6] bg-white px-3.5 text-xs font-semibold text-[#0A2463] hover:bg-[#F5F7FB] transition-colors"
+            >
+              <LifeBuoy className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Report an issue</span>
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      {shipment.status === "booking_received" &&
+      booking &&
+      booking.status !== "cancelled" ? (
         <ShipmentBookingActions
           bookingId={booking.id}
-          initialCollectionMethod={booking.collection_method as "dropoff" | "pickup"}
+          initialCollectionMethod={
+            booking.collection_method as "dropoff" | "pickup"
+          }
         />
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7 rounded-[12px] border border-[#D8DCE6] bg-white p-6">
-          <h2 className="font-display text-xl text-[#0A2463] mb-4">Route history</h2>
+        <div className="lg:col-span-7 rounded-[12px] border border-[#E4E7EE] bg-white p-6">
+          <div className="mb-5">
+            <h2 className="font-display text-lg text-[#0A2463]">Route history</h2>
+            <p className="text-xs text-[#56627A]">
+              Warehouse intake, vessel dispatch, customs, and delivery scans
+            </p>
+          </div>
           {nodes.length === 0 ? (
             <p className="text-sm text-[#56627A]">
               Booking received. Waiting for UK warehouse intake scan at Freeman&apos;s Yard (LU7 9HL) or scheduled home pickup.
@@ -125,98 +187,139 @@ export default async function AccountShipmentDetailPage({
 
         <div className="lg:col-span-5 space-y-6">
           {recipient ? (
-            <div className="rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-1.5">
-              <p className="font-condensed text-xs uppercase tracking-wider text-[#56627A]">
-                Ghana Recipient
-              </p>
-              <p className="font-semibold text-base text-[#0A2463]">{recipient.full_name}</p>
-              <p className="font-data text-xs text-[#0E1A33]">{recipient.phone}</p>
-              <p className="text-sm text-[#56627A]">
-                {recipient.address_line}, {recipient.city}
-                {recipient.region ? `, ${recipient.region}` : ""}
-              </p>
-              {recipient.landmark ? (
-                <p className="text-xs text-[#56627A]">Landmark: {recipient.landmark}</p>
-              ) : null}
-              {recipient.digital_address ? (
-                <p className="font-data text-xs text-[#0A2463]">
-                  GhanaPostGPS: {recipient.digital_address}
+            <div className="rounded-[12px] border border-[#E4E7EE] bg-white p-6 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EEF2F8] font-display text-sm font-semibold text-[#0A2463]">
+                  {recipientInitials}
+                </div>
+                <div>
+                  <h2 className="text-sm font-semibold text-[#0E1A33]">
+                    {recipient.full_name}
+                  </h2>
+                  <p className="text-xs text-[#56627A]">Ghana recipient</p>
+                </div>
+              </div>
+
+              <div className="space-y-2 border-t border-[#EEF1F6] pt-4 text-xs text-[#56627A]">
+                <p className="inline-flex items-center gap-2 font-data font-medium text-[#0E1A33]">
+                  <Phone className="h-3.5 w-3.5 text-[#7A869A]" aria-hidden="true" />
+                  <span>{recipient.phone}</span>
                 </p>
-              ) : null}
+                <p className="flex items-start gap-2">
+                  <MapPin
+                    className="h-3.5 w-3.5 shrink-0 text-[#7A869A] mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {recipient.address_line}, {recipient.city}
+                    {recipient.region ? `, ${recipient.region}` : ""}
+                  </span>
+                </p>
+                {recipient.landmark ? (
+                  <p className="text-[#4A5568]">
+                    <strong className="font-semibold text-[#0E1A33]">Landmark:</strong>{" "}
+                    {recipient.landmark}
+                  </p>
+                ) : null}
+                {recipient.digital_address ? (
+                  <p className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F8] px-2.5 py-0.5 font-data font-semibold text-[#0A2463]">
+                    <span>GPS: {recipient.digital_address}</span>
+                  </p>
+                ) : null}
+              </div>
             </div>
           ) : null}
 
           {invoices.length > 0 ? (
-            <div className="rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-3">
-              <h2 className="font-display text-lg text-[#0A2463]">Linked invoices</h2>
-              {invoices.map((inv) => (
-                <div
-                  key={inv.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[#EEF2F8] bg-[#FAF7F0] p-3 text-sm"
-                >
-                  <div>
-                    <p className="font-data font-semibold text-[#0A2463]">
-                      {inv.number ?? "Invoice"}
-                    </p>
-                    <p className="font-condensed text-xs uppercase text-[#56627A]">
-                      {inv.status.replace("_", " ")} · {formatMoney(inv.total_minor, inv.currency)}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <a
-                      href={`/api/v1/invoices/${inv.id}/pdf`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-[6px] border border-[#D8DCE6] bg-white px-2.5 text-xs font-semibold text-[#0A2463]"
-                    >
-                      <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>PDF</span>
-                    </a>
-                    {inv.status === "issued" || inv.status === "part_paid" ? (
-                      <Link
-                        href={`/account/pay/${inv.id}`}
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-[6px] bg-[#B3141F] px-3 text-xs font-semibold text-white"
+            <div className="rounded-[12px] border border-[#E4E7EE] bg-white p-6 space-y-4">
+              <h2 className="font-display text-lg text-[#0A2463]">
+                Linked invoices
+              </h2>
+              <div className="divide-y divide-[#EEF1F6]">
+                {invoices.map((inv) => (
+                  <div
+                    key={inv.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0 last:pb-0 text-sm"
+                  >
+                    <div>
+                      <p className="font-data font-semibold text-[#0A2463]">
+                        {inv.number ?? "Invoice"}
+                      </p>
+                      <p className="text-xs capitalize text-[#56627A] tabular-nums">
+                        {inv.status.replace("_", " ")} ·{" "}
+                        {formatMoney(inv.total_minor, inv.currency)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={`/api/v1/invoices/${inv.id}/pdf`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-[8px] border border-[#D8DCE6] bg-white px-2.5 text-xs font-semibold text-[#0A2463] hover:bg-[#F5F7FB]"
                       >
-                        <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Pay</span>
-                      </Link>
-                    ) : null}
+                        <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>PDF</span>
+                      </a>
+                      {inv.status === "issued" || inv.status === "part_paid" ? (
+                        <Link
+                          href={`/account/pay/${inv.id}`}
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-[8px] bg-[#B3141F] px-3 text-xs font-semibold text-white hover:bg-[#8E0E17]"
+                        >
+                          <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Pay</span>
+                        </Link>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           ) : null}
         </div>
       </div>
 
-      <div className="rounded-[12px] border border-[#D8DCE6] bg-white p-6">
-        <h2 className="font-display text-xl text-[#0A2463] mb-4">
-          Packages &amp; declared inventory ({packages.length})
-        </h2>
+      {/* Packages & Declared Inventory */}
+      <div className="rounded-[12px] border border-[#E4E7EE] bg-white p-6">
+        <div className="mb-4">
+          <h2 className="font-display text-lg text-[#0A2463]">
+            Packages &amp; declared inventory ({packages.length})
+          </h2>
+          <p className="text-xs text-[#56627A]">
+            Piece labels, intake weights, and condition logs
+          </p>
+        </div>
+
         {packages.length === 0 ? (
-          <p className="text-sm text-[#56627A]">Package labels will appear once intake is logged.</p>
+          <p className="text-sm text-[#56627A]">
+            Package labels will appear once intake is logged at the UK warehouse.
+          </p>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-[#EEF1F6]">
             {packages.map((p) => (
-              <div key={p.id} className="rounded-[8px] border border-[#D8DCE6] p-4 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <div key={p.id} className="py-4 first:pt-0 last:pb-0 space-y-2">
+                <div className="flex flex-wrap items-start justify-between gap-2 text-sm">
                   <div>
-                    <p className="font-data font-semibold text-[#0A2463]">{p.label_code}</p>
-                    <p className="text-[#56627A]">
+                    <p className="font-data font-semibold text-[#0A2463]">
+                      {p.label_code}
+                    </p>
+                    <p className="text-xs text-[#56627A] mt-0.5">
                       {p.description}
                       {p.weight_kg ? ` · ${p.weight_kg} kg` : ""}
                     </p>
                   </div>
-                  <span className="rounded-full bg-[#EEF2F8] px-2.5 py-0.5 font-condensed text-xs uppercase text-[#0E1A33]">
-                    Condition: {p.condition}
+                  <span className="rounded-full bg-[#F2F4F8] px-2.5 py-0.5 text-[11px] font-medium capitalize text-[#4A5568]">
+                    {p.condition}
                   </span>
                 </div>
                 {p.inventory_items && p.inventory_items.length > 0 ? (
-                  <ul className="border-t border-[#EEF2F8] pt-2 text-xs text-[#56627A] space-y-1">
+                  <ul className="pt-1 text-xs text-[#56627A] space-y-1">
                     {p.inventory_items.map((item) => (
-                      <li key={item.id} className="flex items-center justify-between">
-                        <span>{item.description}</span>
-                        <span className="font-data tabular-nums">
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between gap-2"
+                      >
+                        <span className="text-[#0E1A33]">{item.description}</span>
+                        <span className="font-data tabular-nums text-[#0A2463]">
                           Qty {item.quantity}
                           {item.condition ? ` (${item.condition})` : ""}
                         </span>

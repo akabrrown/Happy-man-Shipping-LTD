@@ -46,7 +46,7 @@ export default function AboutPage() {
       </p>
 
       <div className="mt-8 hms-bezel-shell">
-        <div className="hms-bezel-core overflow-hidden aspect-[16/9] max-h-[420px] bg-[#EEF2F8]">
+        <div className="hms-bezel-core overflow-hidden w-full h-[240px] sm:h-[340px] md:h-[420px] bg-[#EEF2F8]">
           <img
             src="/images/uk-warehouse.webp"
             alt="UK warehouse team inspecting and preparing shipments for Ghana"
@@ -54,7 +54,7 @@ export default function AboutPage() {
             height={756}
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover object-center"
           />
         </div>
       </div>

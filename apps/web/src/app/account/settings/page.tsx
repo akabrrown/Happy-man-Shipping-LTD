@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Plus, Trash2 } from "lucide-react";
+import { Check, Plus, Trash2 } from "lucide-react";
 import {
   PasswordSchema,
   SavedAddressSchema,
@@ -11,7 +11,13 @@ import {
   inferCustomerRegion,
   type CustomerRegion,
 } from "@hms/types";
-import { AlertPanel, Button, FieldLabel, SelectInput, TextInput } from "@hms/ui";
+import {
+  AlertPanel,
+  Button,
+  FieldLabel,
+  SelectInput,
+  TextInput,
+} from "@hms/ui";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
 
 interface SavedAddressItem {
@@ -35,6 +41,51 @@ interface DataRequestItem {
   created_at: string;
 }
 
+function ToggleSwitch({
+  id,
+  label,
+  description,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-3.5 first:pt-0 last:pb-0">
+      <div className="min-w-0">
+        <label
+          htmlFor={id}
+          className="block text-sm font-medium text-[#0E1A33] cursor-pointer"
+        >
+          {label}
+        </label>
+        <p className="text-xs text-[#56627A]">{description}</p>
+      </div>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+          checked ? "bg-[#0A2463]" : "bg-[#CBD3E1]"
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className={`inline-block h-[18px] w-[18px] transform rounded-full bg-white shadow transition-transform ${
+            checked ? "translate-x-[22px]" : "translate-x-[3px]"
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
+
 function AccountSettingsInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -43,23 +94,22 @@ function AccountSettingsInner() {
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
 
-  // Portal region preference (GB = UK Sender, GH = Ghana Receiver & Shopper)
   const [portalRegion, setPortalRegion] = React.useState<CustomerRegion>("GB");
   const [savingRegion, setSavingRegion] = React.useState(false);
 
-  // Profile state
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
   const [companyName, setCompanyName] = React.useState("");
   const [savingProfile, setSavingProfile] = React.useState(false);
-  const [profileErrors, setProfileErrors] = React.useState<Record<string, string | undefined>>({});
+  const [profileErrors, setProfileErrors] = React.useState<
+    Record<string, string | undefined>
+  >({});
   const [profileNotice, setProfileNotice] = React.useState<{
     tone: "good" | "problem";
     text: string;
   } | null>(null);
 
-  // Saved UK & Ghana addresses
   const [addresses, setAddresses] = React.useState<SavedAddressItem[]>([]);
   const [showAddressForm, setShowAddressForm] = React.useState(false);
   const [addrForm, setAddrForm] = React.useState({
@@ -73,26 +123,27 @@ function AccountSettingsInner() {
     digitalAddress: "",
     landmark: "",
   });
-  const [addrErrors, setAddrErrors] = React.useState<Record<string, string | undefined>>({});
+  const [addrErrors, setAddrErrors] = React.useState<
+    Record<string, string | undefined>
+  >({});
   const [savingAddr, setSavingAddr] = React.useState(false);
   const [addrNotice, setAddrNotice] = React.useState<{
     tone: "good" | "problem";
     text: string;
   } | null>(null);
 
-  // Password update state
   const [newPassword, setNewPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
-  const [pwErrors, setPwErrors] = React.useState<{ newPassword?: string; confirmPassword?: string }>(
-    {}
-  );
+  const [pwErrors, setPwErrors] = React.useState<{
+    newPassword?: string;
+    confirmPassword?: string;
+  }>({});
   const [savingPassword, setSavingPassword] = React.useState(false);
   const [passwordNotice, setPasswordNotice] = React.useState<{
     tone: "good" | "problem";
     text: string;
   } | null>(null);
 
-  // Consents state
   const [serviceConsents, setServiceConsents] = React.useState({
     whatsapp: false,
     sms: false,
@@ -105,12 +156,13 @@ function AccountSettingsInner() {
   });
   const [consentSaved, setConsentSaved] = React.useState<string | null>(null);
 
-  // GDPR / DPA Data Requests
   const [dataRequests, setDataRequests] = React.useState<DataRequestItem[]>([]);
   const [activeShipmentCount, setActiveShipmentCount] = React.useState(0);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = React.useState(false);
   const [deleteReason, setDeleteReason] = React.useState("");
-  const [submittingDataReq, setSubmittingDataReq] = React.useState<string | null>(null);
+  const [submittingDataReq, setSubmittingDataReq] = React.useState<
+    string | null
+  >(null);
   const [privacyNotice, setPrivacyNotice] = React.useState<{
     tone: "good" | "problem";
     text: string;
@@ -143,7 +195,8 @@ function AccountSettingsInner() {
             const sb = createBrowserSupabase();
             const { data: sessionData } = await sb.auth.getSession();
             const explicit =
-              typeof sessionData.session?.user?.user_metadata?.preferred_region === "string"
+              typeof sessionData.session?.user?.user_metadata
+                ?.preferred_region === "string"
                 ? sessionData.session.user.user_metadata.preferred_region
                 : null;
             const resolved = inferCustomerRegion(loadedPhone, explicit);
@@ -162,7 +215,8 @@ function AccountSettingsInner() {
 
         if (consRes.ok) {
           const consData = await consRes.json();
-          if (consData.serviceUpdates) setServiceConsents(consData.serviceUpdates);
+          if (consData.serviceUpdates)
+            setServiceConsents(consData.serviceUpdates);
           if (consData.marketing) setMarketingConsents(consData.marketing);
         }
 
@@ -188,9 +242,16 @@ function AccountSettingsInner() {
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = UpdateCustomerProfileSchema.safeParse({ fullName, phone, companyName });
+    const parsed = UpdateCustomerProfileSchema.safeParse({
+      fullName,
+      phone,
+      companyName,
+    });
     if (!parsed.success) {
-      const flat = parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>;
+      const flat = parsed.error.flatten().fieldErrors as Record<
+        string,
+        string[] | undefined
+      >;
       setProfileErrors({
         fullName: flat.fullName?.[0],
         phone: flat.phone?.[0],
@@ -213,7 +274,9 @@ function AccountSettingsInner() {
       if (!res.ok) {
         if (data.error?.fields) {
           const next: Record<string, string | undefined> = {};
-          for (const [k, v] of Object.entries(data.error.fields as Record<string, string[]>)) {
+          for (const [k, v] of Object.entries(
+            data.error.fields as Record<string, string[]>
+          )) {
             next[k] = v?.[0];
           }
           setProfileErrors(next);
@@ -228,7 +291,10 @@ function AccountSettingsInner() {
       setProfileNotice({ tone: "good", text: "Profile details updated." });
     } catch {
       setSavingProfile(false);
-      setProfileNotice({ tone: "problem", text: "Network error saving profile." });
+      setProfileNotice({
+        tone: "problem",
+        text: "Network error saving profile.",
+      });
     }
   }
 
@@ -262,7 +328,10 @@ function AccountSettingsInner() {
       router.refresh();
     } catch {
       setSavingRegion(false);
-      setProfileNotice({ tone: "problem", text: "Unable to switch portal region right now." });
+      setProfileNotice({
+        tone: "problem",
+        text: "Unable to switch portal region right now.",
+      });
     }
   }
 
@@ -270,7 +339,10 @@ function AccountSettingsInner() {
     e.preventDefault();
     const parsed = SavedAddressSchema.safeParse(addrForm);
     if (!parsed.success) {
-      const flat = parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>;
+      const flat = parsed.error.flatten().fieldErrors as Record<
+        string,
+        string[] | undefined
+      >;
       setAddrErrors({
         label: flat.label?.[0],
         line1: flat.line1?.[0],
@@ -298,7 +370,9 @@ function AccountSettingsInner() {
       if (!res.ok) {
         if (data.error?.fields) {
           const next: Record<string, string | undefined> = {};
-          for (const [k, v] of Object.entries(data.error.fields as Record<string, string[]>)) {
+          for (const [k, v] of Object.entries(
+            data.error.fields as Record<string, string[]>
+          )) {
             next[k] = v?.[0];
           }
           setAddrErrors(next);
@@ -324,7 +398,10 @@ function AccountSettingsInner() {
       setShowAddressForm(false);
       setAddrNotice({
         tone: "good",
-        text: addrForm.country === "GH" ? "Ghana delivery address saved." : "UK pickup address saved.",
+        text:
+          addrForm.country === "GH"
+            ? "Ghana delivery address saved."
+            : "UK pickup address saved.",
       });
     } catch {
       setSavingAddr(false);
@@ -335,9 +412,12 @@ function AccountSettingsInner() {
   async function handleDeleteAddress(id: string) {
     setAddrNotice(null);
     try {
-      const res = await fetch(`/api/v1/account/addresses/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(
+        `/api/v1/account/addresses/${encodeURIComponent(id)}`,
+        {
+          method: "DELETE",
+        }
+      );
       const data = await res.json();
       if (!res.ok) {
         setAddrNotice({
@@ -348,7 +428,10 @@ function AccountSettingsInner() {
       }
       setAddresses((prev) => prev.filter((a) => a.id !== id));
     } catch {
-      setAddrNotice({ tone: "problem", text: "Network error removing address." });
+      setAddrNotice({
+        tone: "problem",
+        text: "Network error removing address.",
+      });
     }
   }
 
@@ -375,7 +458,9 @@ function AccountSettingsInner() {
     setSavingPassword(true);
     try {
       const supabase = createBrowserSupabase();
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
       setSavingPassword(false);
       if (error) {
         setPasswordNotice({ tone: "problem", text: error.message });
@@ -383,10 +468,16 @@ function AccountSettingsInner() {
       }
       setNewPassword("");
       setConfirmPassword("");
-      setPasswordNotice({ tone: "good", text: "Your password has been updated." });
+      setPasswordNotice({
+        tone: "good",
+        text: "Your password has been updated.",
+      });
     } catch {
       setSavingPassword(false);
-      setPasswordNotice({ tone: "problem", text: "Network error updating password." });
+      setPasswordNotice({
+        tone: "problem",
+        text: "Network error updating password.",
+      });
     }
   }
 
@@ -411,7 +502,6 @@ function AccountSettingsInner() {
         setConsentSaved("Notification preferences saved.");
       }
     } catch {
-      // Revert optimistic state on failure
       if (purpose === "service_updates") {
         setServiceConsents((prev) => ({ ...prev, [channel]: !granted }));
       } else {
@@ -450,28 +540,43 @@ function AccountSettingsInner() {
       });
     } catch {
       setSubmittingDataReq(null);
-      setPrivacyNotice({ tone: "problem", text: "Network error submitting privacy request." });
+      setPrivacyNotice({
+        tone: "problem",
+        text: "Network error submitting privacy request.",
+      });
     }
   }
 
   if (loading) {
     return (
-      <div className="max-w-[720px] space-y-4" role="status" aria-label="Loading account settings">
-        <div className="h-9 w-56 animate-pulse rounded-[8px] bg-[#0A2463]/10" />
-        <div className="h-56 animate-pulse rounded-[12px] border border-[#D8DCE6] bg-white" />
-        <div className="h-44 animate-pulse rounded-[12px] border border-[#D8DCE6] bg-white" />
+      <div
+        className="space-y-4"
+        role="status"
+        aria-label="Loading account settings"
+      >
+        <div className="h-12 w-56 animate-pulse rounded-[8px] bg-[#0A2463]/10" />
+        <div className="h-56 animate-pulse rounded-[12px] border border-[#E4E7EE] bg-white" />
+        <div className="h-44 animate-pulse rounded-[12px] border border-[#E4E7EE] bg-white" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-[720px] space-y-8">
-      <div>
-        <p className="font-condensed text-xs tracking-wider uppercase text-[#56627A]">
-          Profile, Security &amp; GDPR / DPA Rights
-        </p>
-        <h1 className="font-display text-3xl text-[#0A2463]">Account &amp; privacy settings</h1>
-      </div>
+    <div className="space-y-8">
+      {/* Clean Page Header */}
+      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-[#E4E7EE] pb-6">
+        <div className="space-y-1">
+          <h1 className="font-display text-3xl tracking-[-0.02em] text-[#0A2463]">
+            Account &amp; privacy settings
+          </h1>
+          <p className="text-sm text-[#56627A]">
+            Manage your corridor view, saved UK/Ghana addresses, WhatsApp alerts, and data rights.
+          </p>
+        </div>
+        <span className="inline-flex items-center rounded-full bg-[#EEF2F8] px-3 py-1 text-xs font-semibold text-[#0A2463] shrink-0">
+          {portalRegion === "GH" ? "Ghana · GHS" : "UK · GBP"}
+        </span>
+      </header>
 
       {loadError ? (
         <AlertPanel tone="problem" title="Settings load issue">
@@ -481,44 +586,75 @@ function AccountSettingsInner() {
 
       {isRecoveryMode ? (
         <AlertPanel tone="good" title="Recovery session active">
-          Set your new password in the Password &amp; security card below to finish recovering your account.
+          Set your new password in the Password &amp; security section below to finish recovering your account.
         </AlertPanel>
       ) : null}
 
-      {/* 1. Profile Details & Portal Region */}
+      {/* 1. Profile & Corridor View */}
       <form
         noValidate
         onSubmit={handleSaveProfile}
-        className="rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4"
+        className="rounded-[12px] border border-[#E4E7EE] bg-white p-6 space-y-5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-xl text-[#0A2463]">Personal &amp; sender profile</h2>
-          <div className="inline-flex rounded-full border border-[#D8DCE6] bg-[#FAF7F0] p-1">
-            <button
-              type="button"
-              disabled={savingRegion}
-              onClick={() => void handleRegionSwitch("GB")}
-              className={`min-h-[34px] rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer ${
-                portalRegion === "GB"
-                  ? "bg-[#0A2463] text-white"
-                  : "text-[#56627A] hover:text-[#0A2463]"
-              }`}
-            >
-              UK (+44)
-            </button>
-            <button
-              type="button"
-              disabled={savingRegion}
-              onClick={() => void handleRegionSwitch("GH")}
-              className={`min-h-[34px] rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer ${
-                portalRegion === "GH"
-                  ? "bg-[#0A2463] text-white"
-                  : "text-[#56627A] hover:text-[#0A2463]"
-              }`}
-            >
-              Ghana (+233)
-            </button>
-          </div>
+        <div className="border-b border-[#EEF1F6] pb-4">
+          <h2 className="font-display text-lg text-[#0A2463]">
+            Profile &amp; corridor view
+          </h2>
+          <p className="text-xs text-[#56627A]">
+            Choose how your portal prioritises branches, currency, and shipments.
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            disabled={savingRegion}
+            onClick={() => void handleRegionSwitch("GH")}
+            className={`rounded-[10px] border p-4 text-left transition-colors cursor-pointer ${
+              portalRegion === "GH"
+                ? "border-[#0A2463] bg-[#F7F9FD]"
+                : "border-[#E4E7EE] bg-white hover:border-[#0A2463]/40"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-[#0E1A33]">
+                Ghana Receiver &amp; Shopper (+233)
+              </span>
+              {portalRegion === "GH" ? (
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0A2463] text-white">
+                  <Check className="h-3 w-3" aria-hidden="true" />
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-1 text-xs text-[#56627A]">
+              Prioritises incoming UK parcels, Paystack Mobile Money (GHS), GhanaPostGPS, and Nsawam branch support.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            disabled={savingRegion}
+            onClick={() => void handleRegionSwitch("GB")}
+            className={`rounded-[10px] border p-4 text-left transition-colors cursor-pointer ${
+              portalRegion === "GB"
+                ? "border-[#0A2463] bg-[#F7F9FD]"
+                : "border-[#E4E7EE] bg-white hover:border-[#0A2463]/40"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-[#0E1A33]">
+                UK Sender (+44)
+              </span>
+              {portalRegion === "GB" ? (
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0A2463] text-white">
+                  <Check className="h-3 w-3" aria-hidden="true" />
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-1 text-xs text-[#56627A]">
+              Prioritises outbound bookings, Stripe UK Card (GBP), LU7 9HL drop-off, and UK collection.
+            </p>
+          </button>
         </div>
 
         {profileNotice ? (
@@ -541,14 +677,20 @@ function AccountSettingsInner() {
               error={profileErrors.fullName}
               onChange={(e) => {
                 setFullName(e.target.value);
-                if (profileErrors.fullName) setProfileErrors((p) => ({ ...p, fullName: undefined }));
+                if (profileErrors.fullName)
+                  setProfileErrors((p) => ({ ...p, fullName: undefined }));
               }}
               required
             />
           </div>
           <div>
             <FieldLabel htmlFor="prof-email">Verified email</FieldLabel>
-            <TextInput id="prof-email" value={email} disabled className="bg-[#EEF2F8]/60" />
+            <TextInput
+              id="prof-email"
+              value={email}
+              disabled
+              className="bg-[#F5F7FB]"
+            />
           </div>
           <div>
             <FieldLabel htmlFor="prof-phone">UK or Ghana phone</FieldLabel>
@@ -560,12 +702,15 @@ function AccountSettingsInner() {
               error={profileErrors.phone}
               onChange={(e) => {
                 setPhone(e.target.value);
-                if (profileErrors.phone) setProfileErrors((p) => ({ ...p, phone: undefined }));
+                if (profileErrors.phone)
+                  setProfileErrors((p) => ({ ...p, phone: undefined }));
               }}
             />
           </div>
           <div>
-            <FieldLabel htmlFor="prof-company">Company name (optional)</FieldLabel>
+            <FieldLabel htmlFor="prof-company">
+              Company name (optional)
+            </FieldLabel>
             <TextInput
               id="prof-company"
               placeholder="For commercial cargo shippers"
@@ -573,7 +718,8 @@ function AccountSettingsInner() {
               error={profileErrors.companyName}
               onChange={(e) => {
                 setCompanyName(e.target.value);
-                if (profileErrors.companyName) setProfileErrors((p) => ({ ...p, companyName: undefined }));
+                if (profileErrors.companyName)
+                  setProfileErrors((p) => ({ ...p, companyName: undefined }));
               }}
             />
           </div>
@@ -585,16 +731,22 @@ function AccountSettingsInner() {
       </form>
 
       {/* 2. Saved UK & Ghana Addresses */}
-      <div className="rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="rounded-[12px] border border-[#E4E7EE] bg-white p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF1F6] pb-4">
           <div>
-            <h2 className="font-display text-xl text-[#0A2463]">Saved UK &amp; Ghana addresses</h2>
+            <h2 className="font-display text-lg text-[#0A2463]">
+              Saved UK &amp; Ghana addresses
+            </h2>
             <p className="text-xs text-[#56627A]">
-              Save UK pickup addresses for collections or your own Ghana delivery addresses with GhanaPostGPS.
+              Save UK pickup addresses or your Ghana delivery addresses with GhanaPostGPS.
             </p>
           </div>
           {!showAddressForm ? (
-            <Button type="button" variant="outline" onClick={() => setShowAddressForm(true)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setShowAddressForm(true)}
+            >
               <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
               Add address
             </Button>
@@ -614,9 +766,9 @@ function AccountSettingsInner() {
           <form
             noValidate
             onSubmit={handleAddAddress}
-            className="rounded-[8px] border border-[#D8DCE6] bg-[#FAF7F0] p-4 space-y-3"
+            className="border-b border-[#EEF1F6] pb-5 space-y-4"
           >
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3.5 sm:grid-cols-2">
               <div>
                 <FieldLabel htmlFor="addr-country" required>
                   Country
@@ -629,7 +781,8 @@ function AccountSettingsInner() {
                     setAddrForm((f) => ({
                       ...f,
                       country: nextCountry,
-                      label: nextCountry === "GH" ? "Ghana delivery" : "UK pickup",
+                      label:
+                        nextCountry === "GH" ? "Ghana delivery" : "UK pickup",
                     }));
                   }}
                 >
@@ -645,13 +798,16 @@ function AccountSettingsInner() {
                   error={addrErrors.label}
                   onChange={(e) => {
                     setAddrForm((f) => ({ ...f, label: e.target.value }));
-                    if (addrErrors.label) setAddrErrors((p) => ({ ...p, label: undefined }));
+                    if (addrErrors.label)
+                      setAddrErrors((p) => ({ ...p, label: undefined }));
                   }}
                 />
               </div>
               <div className="sm:col-span-2">
                 <FieldLabel htmlFor="addr-line1" required>
-                  {addrForm.country === "GH" ? "House / Street description" : "Address line 1"}
+                  {addrForm.country === "GH"
+                    ? "House / Street description"
+                    : "Address line 1"}
                 </FieldLabel>
                 <TextInput
                   id="addr-line1"
@@ -659,7 +815,8 @@ function AccountSettingsInner() {
                   error={addrErrors.line1}
                   onChange={(e) => {
                     setAddrForm((f) => ({ ...f, line1: e.target.value }));
-                    if (addrErrors.line1) setAddrErrors((p) => ({ ...p, line1: undefined }));
+                    if (addrErrors.line1)
+                      setAddrErrors((p) => ({ ...p, line1: undefined }));
                   }}
                   required
                 />
@@ -670,12 +827,17 @@ function AccountSettingsInner() {
                 </FieldLabel>
                 <TextInput
                   id="addr-city"
-                  placeholder={addrForm.country === "GH" ? "e.g. Accra, Kumasi, Tema" : "e.g. Luton, London"}
+                  placeholder={
+                    addrForm.country === "GH"
+                      ? "e.g. Accra, Kumasi, Tema"
+                      : "e.g. Luton, London"
+                  }
                   value={addrForm.city}
                   error={addrErrors.city}
                   onChange={(e) => {
                     setAddrForm((f) => ({ ...f, city: e.target.value }));
-                    if (addrErrors.city) setAddrErrors((p) => ({ ...p, city: undefined }));
+                    if (addrErrors.city)
+                      setAddrErrors((p) => ({ ...p, city: undefined }));
                   }}
                   required
                 />
@@ -692,37 +854,49 @@ function AccountSettingsInner() {
                     error={addrErrors.postcode}
                     onChange={(e) => {
                       setAddrForm((f) => ({ ...f, postcode: e.target.value }));
-                      if (addrErrors.postcode) setAddrErrors((p) => ({ ...p, postcode: undefined }));
+                      if (addrErrors.postcode)
+                        setAddrErrors((p) => ({ ...p, postcode: undefined }));
                     }}
                     required
                   />
                 </div>
               ) : (
                 <div>
-                  <FieldLabel htmlFor="addr-gps">GhanaPostGPS digital address</FieldLabel>
+                  <FieldLabel htmlFor="addr-gps">
+                    GhanaPostGPS digital address
+                  </FieldLabel>
                   <TextInput
                     id="addr-gps"
                     placeholder="e.g. GA-184-9021"
                     value={addrForm.digitalAddress}
                     error={addrErrors.digitalAddress}
-                    onChange={(e) => setAddrForm((f) => ({ ...f, digitalAddress: e.target.value }))}
+                    onChange={(e) =>
+                      setAddrForm((f) => ({
+                        ...f,
+                        digitalAddress: e.target.value,
+                      }))
+                    }
                   />
                 </div>
               )}
               {addrForm.country === "GH" ? (
                 <div className="sm:col-span-2">
-                  <FieldLabel htmlFor="addr-landmark">Nearest landmark (for Ghana riders)</FieldLabel>
+                  <FieldLabel htmlFor="addr-landmark">
+                    Nearest landmark (for Ghana riders)
+                  </FieldLabel>
                   <TextInput
                     id="addr-landmark"
                     placeholder="e.g. Opposite Shell Filling Station"
                     value={addrForm.landmark}
                     error={addrErrors.landmark}
-                    onChange={(e) => setAddrForm((f) => ({ ...f, landmark: e.target.value }))}
+                    onChange={(e) =>
+                      setAddrForm((f) => ({ ...f, landmark: e.target.value }))
+                    }
                   />
                 </div>
               ) : null}
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2.5">
               <Button type="submit" variant="primary" loading={savingAddr}>
                 Save address
               </Button>
@@ -738,18 +912,22 @@ function AccountSettingsInner() {
         ) : null}
 
         {addresses.length === 0 ? (
-          <p className="text-sm text-[#56627A]">No saved UK or Ghana addresses yet.</p>
+          <p className="text-sm text-[#56627A]">
+            No saved UK or Ghana addresses yet.
+          </p>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-[#EEF1F6]">
             {addresses.map((a) => (
               <div
                 key={a.id}
-                className="flex items-center justify-between gap-3 rounded-[8px] border border-[#EEF2F8] px-4 py-3 text-sm"
+                className="flex items-start justify-between gap-3 py-3.5 first:pt-0 last:pb-0 text-sm"
               >
-                <div>
+                <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="font-semibold text-[#0A2463]">{a.label ?? "Saved Address"}</p>
-                    <span className="rounded-full bg-[#EEF2F8] px-2 py-0.5 font-data text-[10px] font-semibold uppercase text-[#0A2463]">
+                    <p className="font-semibold text-[#0E1A33] truncate">
+                      {a.label ?? "Saved Address"}
+                    </p>
+                    <span className="shrink-0 rounded-full bg-[#EEF2F8] px-2 py-0.5 font-data text-[10px] font-semibold uppercase text-[#0A2463]">
                       {a.country === "GH" ? "GH" : "UK"}
                     </span>
                   </div>
@@ -757,14 +935,18 @@ function AccountSettingsInner() {
                     {a.line1}
                     {a.line2 ? `, ${a.line2}` : ""}, {a.city}
                     {a.postcode ? ` ${a.postcode}` : ""}
-                    {a.digital_address ? ` · GPS ${a.digital_address}` : ""}
                   </p>
+                  {a.digital_address ? (
+                    <p className="font-data text-[11px] font-semibold text-[#0A2463]">
+                      GPS: {a.digital_address}
+                    </p>
+                  ) : null}
                 </div>
                 <button
                   type="button"
                   onClick={() => handleDeleteAddress(a.id)}
                   aria-label={`Remove ${a.label ?? a.line1}`}
-                  className="inline-flex min-h-[34px] items-center rounded-[6px] border border-[#D8DCE6] px-2.5 text-xs text-[#B3141F] hover:bg-[#B3141F]/[0.06] cursor-pointer"
+                  className="inline-flex min-h-[34px] shrink-0 items-center rounded-[8px] border border-[#D8DCE6] bg-white px-2.5 text-xs text-[#9F2F2D] hover:bg-[#FDEBEC] cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -778,16 +960,29 @@ function AccountSettingsInner() {
       <form
         noValidate
         onSubmit={handleUpdatePassword}
-        className={`rounded-[12px] border bg-white p-6 space-y-4 ${
-          isRecoveryMode ? "border-[#0A2463] ring-2 ring-[#0A2463]/15" : "border-[#D8DCE6]"
+        className={`rounded-[12px] border bg-white p-6 space-y-5 ${
+          isRecoveryMode
+            ? "border-[#0A2463] ring-2 ring-[#0A2463]/15"
+            : "border-[#E4E7EE]"
         }`}
       >
-        <h2 className="font-display text-xl text-[#0A2463]">Password &amp; security</h2>
+        <div className="border-b border-[#EEF1F6] pb-4">
+          <h2 className="font-display text-lg text-[#0A2463]">
+            Password &amp; security
+          </h2>
+          <p className="text-xs text-[#56627A]">
+            Use a strong 8–128 character password to protect your account.
+          </p>
+        </div>
 
         {passwordNotice ? (
           <AlertPanel
             tone={passwordNotice.tone}
-            title={passwordNotice.tone === "good" ? "Password updated" : "Password error"}
+            title={
+              passwordNotice.tone === "good"
+                ? "Password updated"
+                : "Password error"
+            }
           >
             {passwordNotice.text}
           </AlertPanel>
@@ -808,7 +1003,8 @@ function AccountSettingsInner() {
               error={pwErrors.newPassword}
               onChange={(e) => {
                 setNewPassword(e.target.value);
-                if (pwErrors.newPassword) setPwErrors((p) => ({ ...p, newPassword: undefined }));
+                if (pwErrors.newPassword)
+                  setPwErrors((p) => ({ ...p, newPassword: undefined }));
               }}
               required
             />
@@ -841,105 +1037,120 @@ function AccountSettingsInner() {
       </form>
 
       {/* 4. Notification Consents */}
-      <div className="rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4">
-        <h2 className="font-display text-xl text-[#0A2463]">Notification channels</h2>
+      <div className="rounded-[12px] border border-[#E4E7EE] bg-white p-6 space-y-5">
+        <div className="border-b border-[#EEF1F6] pb-4">
+          <h2 className="font-display text-lg text-[#0A2463]">
+            Notification channels
+          </h2>
+          <p className="text-xs text-[#56627A]">
+            Control how you receive 1-tap tracking links and customs arrival alerts.
+          </p>
+        </div>
+
         {consentSaved ? (
           <AlertPanel tone="good" title="Preferences saved">
             {consentSaved}
           </AlertPanel>
         ) : null}
 
-        <div className="space-y-3">
-          <p className="font-condensed text-xs uppercase tracking-wider text-[#56627A]">
-            Shipment &amp; Customs Milestones
-          </p>
-          <label className="flex min-h-[40px] items-center justify-between gap-4 cursor-pointer">
-            <span className="text-sm font-medium text-[#0E1A33]">
-              WhatsApp shipment status alerts
-            </span>
-            <input
-              type="checkbox"
-              checked={serviceConsents.whatsapp}
-              onChange={(e) => void toggleConsent("whatsapp", "service_updates", e.target.checked)}
-              className="h-5 w-5 accent-[#0A2463]"
-            />
-          </label>
-          <label className="flex min-h-[40px] items-center justify-between gap-4 cursor-pointer">
-            <span className="text-sm font-medium text-[#0E1A33]">SMS shipment status alerts</span>
-            <input
-              type="checkbox"
-              checked={serviceConsents.sms}
-              onChange={(e) => void toggleConsent("sms", "service_updates", e.target.checked)}
-              className="h-5 w-5 accent-[#0A2463]"
-            />
-          </label>
-          <label className="flex min-h-[40px] items-center justify-between gap-4 cursor-pointer">
-            <span className="text-sm font-medium text-[#0E1A33]">
-              Email shipment &amp; invoice updates
-            </span>
-            <input
-              type="checkbox"
-              checked={serviceConsents.email}
-              onChange={(e) => void toggleConsent("email", "service_updates", e.target.checked)}
-              className="h-5 w-5 accent-[#0A2463]"
-            />
-          </label>
-        </div>
-
-        <div className="border-t border-[#EEF2F8] pt-3 space-y-3">
-          <p className="font-condensed text-xs uppercase tracking-wider text-[#56627A]">
-            Departure Schedules &amp; Seasonal Offers (Optional)
-          </p>
-          <label className="flex min-h-[40px] items-center justify-between gap-4 cursor-pointer">
-            <span className="text-sm font-medium text-[#0E1A33]">
-              Email departure reminders &amp; announcements
-            </span>
-            <input
-              type="checkbox"
-              checked={marketingConsents.email}
-              onChange={(e) => void toggleConsent("email", "marketing", e.target.checked)}
-              className="h-5 w-5 accent-[#0A2463]"
-            />
-          </label>
+        <div className="divide-y divide-[#EEF1F6]">
+          <ToggleSwitch
+            id="consent-wa"
+            label="WhatsApp shipment status alerts"
+            description="Instant milestone messages with a 1-tap live tracking link."
+            checked={serviceConsents.whatsapp}
+            onChange={(next) =>
+              void toggleConsent("whatsapp", "service_updates", next)
+            }
+          />
+          <ToggleSwitch
+            id="consent-sms"
+            label="SMS shipment status alerts"
+            description="Backup text updates when parcels arrive at Tema or go out for delivery."
+            checked={serviceConsents.sms}
+            onChange={(next) =>
+              void toggleConsent("sms", "service_updates", next)
+            }
+          />
+          <ToggleSwitch
+            id="consent-email"
+            label="Email shipment & invoice updates"
+            description="Official booking confirmations, issued invoices, and payment receipts."
+            checked={serviceConsents.email}
+            onChange={(next) =>
+              void toggleConsent("email", "service_updates", next)
+            }
+          />
+          <ToggleSwitch
+            id="consent-mkt-email"
+            label="Email departure schedules & announcements"
+            description="Optional monthly UK container loading dates and holiday cut-offs."
+            checked={marketingConsents.email}
+            onChange={(next) => void toggleConsent("email", "marketing", next)}
+          />
         </div>
       </div>
 
       {/* 5. Privacy Rights, Legal Policies & Account Deletion */}
-      <div className="rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4">
-        <h2 className="font-display text-xl text-[#0A2463]">Data rights &amp; legal policies</h2>
+      <div className="rounded-[12px] border border-[#E4E7EE] bg-white p-6 space-y-5">
+        <div className="border-b border-[#EEF1F6] pb-4">
+          <h2 className="font-display text-lg text-[#0A2463]">
+            Data rights &amp; legal policies
+          </h2>
+          <p className="text-xs text-[#56627A]">
+            UK GDPR &amp; Ghana Data Protection Act (Act 843) controls
+          </p>
+        </div>
+
         <p className="text-sm text-[#56627A]">
-          Under UK GDPR and the Ghana Data Protection Act (Act 843), you can request a copy of your personal data or request account deletion at any time. Review our{" "}
-          <Link href="/privacy" className="font-semibold underline text-[#0A2463]">
+          You can request a copy of your personal data or request account deletion at any time. Review our{" "}
+          <Link
+            href="/privacy"
+            className="font-semibold underline text-[#0A2463]"
+          >
             Privacy Policy
           </Link>
           ,{" "}
-          <Link href="/terms" className="font-semibold underline text-[#0A2463]">
+          <Link
+            href="/terms"
+            className="font-semibold underline text-[#0A2463]"
+          >
             Terms &amp; Conditions
           </Link>
           , and{" "}
-          <Link href="/cookies" className="font-semibold underline text-[#0A2463]">
+          <Link
+            href="/cookies"
+            className="font-semibold underline text-[#0A2463]"
+          >
             Cookie Policy
           </Link>{" "}
-          for third-party processor details (Supabase, Stripe, Paystack, Resend, WhatsApp Cloud API).
+          for processor details (Supabase, Stripe, Paystack, Resend, WhatsApp Cloud API).
         </p>
 
         {privacyNotice ? (
           <AlertPanel
             tone={privacyNotice.tone}
-            title={privacyNotice.tone === "good" ? "Request recorded" : "Request error"}
+            title={
+              privacyNotice.tone === "good"
+                ? "Request recorded"
+                : "Request error"
+            }
           >
             {privacyNotice.text}
           </AlertPanel>
         ) : null}
 
         {dataRequests.length > 0 ? (
-          <div className="rounded-[8px] border border-[#EEF2F8] bg-[#FAF7F0] p-4 space-y-2">
-            <p className="font-condensed text-xs uppercase tracking-wider text-[#56627A]">
+          <div className="border-t border-[#EEF1F6] pt-4 space-y-2">
+            <p className="text-xs font-semibold text-[#0E1A33]">
               Submitted privacy requests
             </p>
             {dataRequests.map((dr) => (
-              <div key={dr.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-semibold uppercase text-[#0A2463]">
+              <div
+                key={dr.id}
+                className="flex flex-wrap items-center justify-between gap-2 text-xs"
+              >
+                <span className="font-medium capitalize text-[#0A2463]">
                   {dr.kind.replace("_", " ")}
                 </span>
                 <span className="font-data tabular-nums text-[#56627A]">
@@ -971,8 +1182,8 @@ function AccountSettingsInner() {
         </div>
 
         {confirmDeleteOpen ? (
-          <div className="rounded-[10px] border border-[#B3141F] bg-[#B3141F]/[0.03] p-4 space-y-3">
-            <p className="text-sm font-semibold text-[#B3141F]">
+          <div className="border-t border-[#F3D1D3] pt-4 space-y-3">
+            <p className="text-sm font-semibold text-[#9F2F2D]">
               Confirm account &amp; personal data deletion request
             </p>
             <p className="text-xs text-[#56627A]">
@@ -1014,9 +1225,9 @@ export default function AccountSettingsPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="max-w-[720px] space-y-4">
-          <div className="h-9 w-56 animate-pulse rounded-[8px] bg-[#0A2463]/10" />
-          <div className="h-56 animate-pulse rounded-[12px] border border-[#D8DCE6] bg-white" />
+        <div className="space-y-4">
+          <div className="h-12 w-56 animate-pulse rounded-[8px] bg-[#0A2463]/10" />
+          <div className="h-56 animate-pulse rounded-[12px] border border-[#E4E7EE] bg-white" />
         </div>
       }
     >

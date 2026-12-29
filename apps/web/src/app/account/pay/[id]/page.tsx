@@ -3,7 +3,15 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, FileText } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  CreditCard,
+  FileText,
+  ShieldCheck,
+  Smartphone,
+  WifiOff,
+} from "lucide-react";
 import { formatMoney, type CurrencyCode } from "@hms/types";
 import { AlertPanel, Button } from "@hms/ui";
 
@@ -19,7 +27,10 @@ interface InvoiceSummary {
   balance_minor: number;
   due_at: string | null;
   issued_at: string | null;
-  shipment?: { id: string; tracking_no: string } | Array<{ id: string; tracking_no: string }> | null;
+  shipment?:
+    | { id: string; tracking_no: string }
+    | Array<{ id: string; tracking_no: string }>
+    | null;
   invoice_lines?: Array<{
     id: string;
     description: string;
@@ -34,7 +45,9 @@ export default function AccountPayInvoicePage() {
   const [invoice, setInvoice] = React.useState<InvoiceSummary | null>(null);
   const [loadingInvoice, setLoadingInvoice] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
-  const [payingProvider, setPayingProvider] = React.useState<"stripe" | "paystack" | null>(null);
+  const [payingProvider, setPayingProvider] = React.useState<
+    "stripe" | "paystack" | null
+  >(null);
   const [payError, setPayError] = React.useState<string | null>(null);
   const [offline, setOffline] = React.useState(false);
 
@@ -107,59 +120,168 @@ export default function AccountPayInvoicePage() {
     }
   }
 
-  return (
-    <div className="max-w-[640px] space-y-6">
-      <Link
-        href="/account/invoices"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A2463] hover:text-[#B3141F]"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>Back to invoices</span>
-      </Link>
+  const ship = invoice
+    ? Array.isArray(invoice.shipment)
+      ? invoice.shipment[0]
+      : invoice.shipment
+    : null;
 
-      <div>
-        <p className="font-condensed text-xs tracking-wider uppercase text-[#56627A]">
-          Online Checkout
-        </p>
-        <h1 className="font-display text-3xl text-[#0A2463]">Pay invoice</h1>
-        <p className="mt-1.5 text-sm text-[#56627A]">
-          Review your itemised balance below and choose your preferred payment gateway. Official receipts are issued automatically upon settlement.
-        </p>
+  const isGhs = invoice?.currency === "GHS";
+  const isPaid =
+    invoice !== null && (invoice.balance_minor <= 0 || invoice.status === "paid");
+
+  const paystackOption = invoice ? (
+    <div
+      className={`rounded-[12px] border p-5 ${
+        isGhs ? "border-[#0A2463] bg-white" : "border-[#E4E7EE] bg-white"
+      }`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#FBF3DB] text-[#956400]">
+            <Smartphone className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-[#0E1A33]">Paystack Ghana</p>
+            <p className="text-xs text-[#56627A]">
+              MTN MoMo · Telecel Cash · AT Money · Card
+            </p>
+          </div>
+        </div>
+        {isGhs ? (
+          <span className="rounded-full bg-[#FBF3DB] px-2.5 py-0.5 text-[11px] font-semibold text-[#956400]">
+            Recommended
+          </span>
+        ) : null}
+      </div>
+      <div className="mt-4">
+        <Button
+          variant={isGhs ? "primary" : "secondary"}
+          className="w-full"
+          loading={payingProvider === "paystack"}
+          disabled={offline || payingProvider !== null}
+          onClick={() => startPayment("paystack")}
+        >
+          Pay {formatMoney(invoice.balance_minor, invoice.currency)} via Paystack
+        </Button>
+      </div>
+    </div>
+  ) : null;
+
+  const stripeOption = invoice ? (
+    <div
+      className={`rounded-[12px] border p-5 ${
+        !isGhs ? "border-[#0A2463] bg-white" : "border-[#E4E7EE] bg-white"
+      }`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#EEF2F8] text-[#0A2463]">
+            <CreditCard className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-[#0E1A33]">Stripe Checkout</p>
+            <p className="text-xs text-[#56627A]">
+              UK &amp; International Debit / Credit Card · Apple Pay
+            </p>
+          </div>
+        </div>
+        {!isGhs ? (
+          <span className="rounded-full bg-[#EEF2F8] px-2.5 py-0.5 text-[11px] font-semibold text-[#0A2463]">
+            Recommended
+          </span>
+        ) : null}
+      </div>
+      <div className="mt-4">
+        <Button
+          variant={!isGhs ? "primary" : "secondary"}
+          className="w-full"
+          loading={payingProvider === "stripe"}
+          disabled={offline || payingProvider !== null}
+          onClick={() => startPayment("stripe")}
+        >
+          Pay {formatMoney(invoice.balance_minor, invoice.currency)} via Stripe
+        </Button>
+      </div>
+    </div>
+  ) : null;
+
+  return (
+    <div className="space-y-8">
+      <div className="space-y-3 border-b border-[#E4E7EE] pb-6">
+        <Link
+          href="/account/invoices"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#56627A] hover:text-[#0A2463] transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Back to invoices</span>
+        </Link>
+
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="font-display text-3xl tracking-[-0.02em] text-[#0A2463]">
+              {invoice?.number ?? "Pay invoice"}
+            </h1>
+            <p className="text-sm text-[#56627A]">
+              {ship
+                ? `Shipment ${ship.tracking_no} · Official receipt issued upon settlement`
+                : "Review your itemised balance and choose a payment gateway."}
+            </p>
+          </div>
+
+          {invoice ? (
+            <div className="text-left sm:text-right tabular-nums">
+              <p className="text-xs text-[#56627A]">
+                {isPaid ? "Status" : "Balance due"}
+              </p>
+              {isPaid ? (
+                <p className="mt-0.5 inline-flex items-center gap-1.5 text-base font-semibold text-[#1E6B3A]">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <span>Paid in full</span>
+                </p>
+              ) : (
+                <p className="font-data text-2xl font-semibold text-[#0A2463]">
+                  {formatMoney(invoice.balance_minor, invoice.currency)}
+                </p>
+              )}
+            </div>
+          ) : null}
+        </div>
       </div>
 
+      {offline ? (
+        <div className="flex items-center gap-2.5 rounded-[10px] border border-[#E5D3A1] bg-[#FBF6E8] px-4 py-3 text-xs font-medium text-[#956400]">
+          <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>You are offline. Reconnect to launch secure checkout.</span>
+        </div>
+      ) : null}
+
       {loadingInvoice ? (
-        <div className="space-y-3" role="status" aria-label="Loading invoice details">
-          <div className="h-44 animate-pulse rounded-[12px] border border-[#D8DCE6] bg-white" />
-          <div className="h-24 animate-pulse rounded-[12px] border border-[#D8DCE6] bg-white" />
+        <div
+          className="grid gap-6 lg:grid-cols-12"
+          role="status"
+          aria-label="Loading invoice details"
+        >
+          <div className="lg:col-span-7 h-56 animate-pulse rounded-[12px] border border-[#E4E7EE] bg-white" />
+          <div className="lg:col-span-5 h-56 animate-pulse rounded-[12px] border border-[#E4E7EE] bg-white" />
         </div>
       ) : loadError || !invoice ? (
         <AlertPanel tone="problem" title="Invoice unavailable">
           {loadError ?? "We could not find an issued invoice matching this link."}
         </AlertPanel>
       ) : (
-        <>
-          <div className="rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF2F8] pb-4">
-              <div>
-                <p className="font-data text-lg font-semibold text-[#0A2463]">
-                  {invoice.number ?? "Issued Invoice"}
-                </p>
-                {(() => {
-                  const ship = Array.isArray(invoice.shipment)
-                    ? invoice.shipment[0]
-                    : invoice.shipment;
-                  return ship ? (
-                    <p className="font-data text-xs text-[#56627A]">
-                      Shipment {ship.tracking_no}
-                    </p>
-                  ) : null;
-                })()}
-              </div>
+        <div className="grid gap-6 lg:grid-cols-12 items-start">
+          {/* Left: Itemised Statement */}
+          <div className="lg:col-span-7 rounded-[12px] border border-[#E4E7EE] bg-white p-6 space-y-5">
+            <div className="flex items-center justify-between gap-3 border-b border-[#EEF1F6] pb-4">
+              <h2 className="font-display text-lg text-[#0A2463]">
+                Itemised statement
+              </h2>
               <a
                 href={`/api/v1/invoices/${invoice.id}/pdf`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] border border-[#D8DCE6] px-3 text-xs font-semibold text-[#0A2463] hover:bg-[#EEF2F8]"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-[8px] border border-[#D8DCE6] bg-white px-3 text-xs font-semibold text-[#0A2463] hover:bg-[#F5F7FB] transition-colors"
               >
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Print / PDF</span>
@@ -167,14 +289,17 @@ export default function AccountPayInvoicePage() {
             </div>
 
             {invoice.invoice_lines && invoice.invoice_lines.length > 0 ? (
-              <div className="space-y-2 text-sm">
+              <div className="divide-y divide-[#F0F2F7] text-sm">
                 {invoice.invoice_lines.map((line) => (
-                  <div key={line.id} className="flex items-center justify-between gap-3">
+                  <div
+                    key={line.id}
+                    className="flex items-center justify-between gap-3 py-3 first:pt-0"
+                  >
                     <span className="text-[#0E1A33]">
                       {line.description}{" "}
                       <span className="text-xs text-[#56627A]">× {line.quantity}</span>
                     </span>
-                    <span className="font-data tabular-nums text-[#0A2463]">
+                    <span className="font-data font-medium tabular-nums text-[#0A2463]">
                       {formatMoney(line.amount_minor, invoice.currency)}
                     </span>
                   </div>
@@ -182,74 +307,65 @@ export default function AccountPayInvoicePage() {
               </div>
             ) : null}
 
-            <div className="border-t border-[#EEF2F8] pt-3 space-y-1.5 text-sm tabular-nums">
+            <div className="border-t border-[#EEF1F6] pt-4 space-y-2 text-sm tabular-nums">
               <div className="flex justify-between text-[#56627A]">
                 <span>Invoice total</span>
-                <span className="font-data">{formatMoney(invoice.total_minor, invoice.currency)}</span>
+                <span className="font-data font-medium text-[#0E1A33]">
+                  {formatMoney(invoice.total_minor, invoice.currency)}
+                </span>
               </div>
               {invoice.paid_minor > 0 ? (
                 <div className="flex justify-between text-[#1E6B3A]">
                   <span>Paid to date</span>
-                  <span className="font-data">-{formatMoney(invoice.paid_minor, invoice.currency)}</span>
+                  <span className="font-data font-medium">
+                    -{formatMoney(invoice.paid_minor, invoice.currency)}
+                  </span>
                 </div>
               ) : null}
-              <div className="flex justify-between pt-1 text-base font-semibold text-[#0A2463]">
+              <div className="flex justify-between border-t border-[#EEF1F6] pt-2.5 text-base font-semibold text-[#0A2463]">
                 <span>Balance due</span>
-                <span className="font-data">{formatMoney(invoice.balance_minor, invoice.currency)}</span>
+                <span className="font-data">
+                  {formatMoney(invoice.balance_minor, invoice.currency)}
+                </span>
               </div>
             </div>
           </div>
 
-          {payError ? (
-            <AlertPanel tone="problem" title="Payment error">
-              {payError}
-            </AlertPanel>
-          ) : null}
+          {/* Right: Payment Gateways */}
+          <div className="lg:col-span-5 space-y-4">
+            {payError ? (
+              <AlertPanel tone="problem" title="Payment error">
+                {payError}
+              </AlertPanel>
+            ) : null}
 
-          {invoice.balance_minor <= 0 || invoice.status === "paid" ? (
-            <AlertPanel tone="good" title="Paid in full">
-              This invoice has zero balance remaining. You can print or save a copy using the PDF button above.
-            </AlertPanel>
-          ) : invoice.currency === "GHS" ? (
-            <div className="grid gap-3">
-              <Button
-                variant="primary"
-                loading={payingProvider === "paystack"}
-                disabled={offline || payingProvider !== null}
-                onClick={() => startPayment("paystack")}
-              >
-                Pay {formatMoney(invoice.balance_minor, invoice.currency)} via Paystack (MTN MoMo / Telecel / Card)
-              </Button>
-              <Button
-                variant="secondary"
-                loading={payingProvider === "stripe"}
-                disabled={offline || payingProvider !== null}
-                onClick={() => startPayment("stripe")}
-              >
-                Pay via Stripe (International Card / Apple Pay)
-              </Button>
-            </div>
-          ) : (
-            <div className="grid gap-3">
-              <Button
-                variant="primary"
-                loading={payingProvider === "stripe"}
-                disabled={offline || payingProvider !== null}
-                onClick={() => startPayment("stripe")}
-              >
-                Pay {formatMoney(invoice.balance_minor, invoice.currency)} via Stripe (UK Card / Apple Pay)
-              </Button>
-              <Button
-                variant="secondary"
-                loading={payingProvider === "paystack"}
-                disabled={offline || payingProvider !== null}
-                onClick={() => startPayment("paystack")}
-              >
-                Pay via Paystack (Ghana Mobile Money / Card)
-              </Button>
-            </div>
-          )}
-        </>
+            {isPaid ? (
+              <AlertPanel tone="good" title="Paid in full">
+                This invoice has zero balance remaining. Use Print / PDF to save a copy.
+              </AlertPanel>
+            ) : isGhs ? (
+              <>
+                {paystackOption}
+                {stripeOption}
+              </>
+            ) : (
+              <>
+                {stripeOption}
+                {paystackOption}
+              </>
+            )}
+
+            <p className="flex items-start gap-2.5 px-1 text-xs text-[#56627A]">
+              <ShieldCheck
+                className="h-4 w-4 shrink-0 text-[#1E6B3A] mt-0.5"
+                aria-hidden="true"
+              />
+              <span>
+                Payments are processed directly by Paystack or Stripe over TLS. Happy Men Shipping never stores card or Mobile Money PINs.
+              </span>
+            </p>
+          </div>
+        </div>
       )}
     </div>
   );

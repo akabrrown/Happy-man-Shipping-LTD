@@ -1,6 +1,8 @@
-import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Printer } from "lucide-react";
 import { StatusChip } from "@hms/ui";
+import { createAdminServerSupabase, getStaffContext } from "@/lib/admin-auth";
 import { AdminShell } from "@/components/AdminShell";
 import { ShipmentStatusUpdater } from "@/components/ShipmentStatusUpdater";
 
@@ -30,7 +32,16 @@ export default async function AdminShipmentDetailPage({
           <p className="font-condensed text-xs text-[#56627A]">SHIPMENT</p>
           <h1 className="font-data text-3xl text-[#0A2463]">{shipment.tracking_no}</h1>
         </div>
-        <StatusChip status={shipment.status} />
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href={`/shipments/${shipment.id}/label`}
+            className="inline-flex min-h-[38px] items-center gap-2 rounded-[6px] bg-[#0A2463] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#061538]"
+          >
+            <Printer className="h-4 w-4" aria-hidden="true" />
+            <span>Print 4×6 parcel labels</span>
+          </Link>
+          <StatusChip status={shipment.status} />
+        </div>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -39,10 +50,19 @@ export default async function AdminShipmentDetailPage({
         <div className="rounded-[8px] border border-[#D8DCE6] bg-white p-6">
           <h2 className="font-display text-xl text-[#0A2463]">Packages</h2>
           <div className="mt-4 space-y-2.5">
-            {((shipment.packages ?? []) as Array<{ id: string; label_code: string; description: string; condition: string }>).map((p) => (
+            {(
+              (shipment.packages ?? []) as Array<{
+                id: string;
+                label_code: string;
+                description: string;
+                condition: string;
+              }>
+            ).map((p) => (
               <div key={p.id} className="rounded-[6px] border border-[#D8DCE6] p-3 text-sm">
                 <p className="font-data text-[#0A2463]">{p.label_code}</p>
-                <p className="text-[#56627A]">{p.description} ({p.condition})</p>
+                <p className="text-[#56627A]">
+                  {p.description} ({p.condition})
+                </p>
               </div>
             ))}
           </div>

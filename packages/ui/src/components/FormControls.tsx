@@ -1,4 +1,7 @@
+"use client";
+
 import * as React from "react";
+import { Eye, EyeOff } from "lucide-react";
 
 export function Card({
   children,
@@ -41,21 +44,42 @@ export function FieldLabel({
 export const TextInput = React.forwardRef<
   HTMLInputElement,
   React.InputHTMLAttributes<HTMLInputElement> & { error?: string }
->(({ className = "", error, id, "aria-describedby": ariaDescribedBy, ...props }, ref) => {
+>(({ className = "", error, id, type, "aria-describedby": ariaDescribedBy, ...props }, ref) => {
+  const [showPassword, setShowPassword] = React.useState(false);
+  const isPassword = type === "password";
+  const resolvedType = isPassword ? (showPassword ? "text" : "password") : type;
   const errorId = error && id ? `${id}-error` : undefined;
   const describedBy = [ariaDescribedBy, errorId].filter(Boolean).join(" ") || undefined;
   return (
     <div>
-      <input
-        ref={ref}
-        id={id}
-        aria-invalid={error ? "true" : undefined}
-        aria-describedby={describedBy}
-        className={`w-full min-h-[44px] rounded-[6px] border px-3.5 py-2 text-base text-[#0E1A33] bg-white placeholder:text-[#56627A]/70 focus:border-[#0A2463] ${
-          error ? "border-[#A32D2D]" : "border-[#D8DCE6]"
-        } ${className}`}
-        {...props}
-      />
+      <div className="relative">
+        <input
+          ref={ref}
+          id={id}
+          type={resolvedType}
+          aria-invalid={error ? "true" : undefined}
+          aria-describedby={describedBy}
+          className={`w-full min-h-[44px] rounded-[6px] border px-3.5 py-2 text-base text-[#0E1A33] bg-white placeholder:text-[#56627A]/70 focus:border-[#0A2463] ${
+            isPassword ? "pr-11" : ""
+          } ${error ? "border-[#A32D2D]" : "border-[#D8DCE6]"} ${className}`}
+          {...props}
+        />
+        {isPassword ? (
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-pressed={showPassword}
+            className="absolute inset-y-0 right-0 flex min-w-[44px] items-center justify-center rounded-r-[6px] text-[#56627A] hover:text-[#0A2463] transition-colors cursor-pointer"
+          >
+            {showPassword ? (
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        ) : null}
+      </div>
       {error ? (
         <p id={errorId} role="alert" className="mt-1 text-sm text-[#A32D2D]">
           {error}

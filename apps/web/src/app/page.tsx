@@ -109,15 +109,12 @@ export default async function HomePage() {
       {/* 3. Asymmetrical Bento Core Services */}
       <section className="mx-auto max-w-[1280px] px-4 md:px-6 py-20 md:py-28">
         <div className="flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <span className="hms-eyebrow">Core Services</span>
-            <h2 className="mt-4 font-display text-3xl md:text-4xl text-[#0A2463] tracking-[-0.015em]">
-              Built for families, shoppers, and importers
-            </h2>
-          </div>
+          <h2 className="font-display text-3xl md:text-4xl text-[#0A2463] tracking-[-0.015em]">
+            Built for families, shoppers, and importers
+          </h2>
           <Link
             href="/services"
-            className="group inline-flex items-center gap-2 rounded-full border border-[#0A2463]/15 bg-white px-5 py-2.5 text-sm font-semibold text-[#0A2463] hover:border-[#0A2463] transition-all"
+            className="group inline-flex items-center gap-2 rounded-full border border-[#0A2463]/15 bg-white px-5 py-2.5 text-sm font-semibold text-[#0A2463] hover:border-[#0A2463] transition-colors"
           >
             <span>View all 14 services</span>
             <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
@@ -157,7 +154,7 @@ export default async function HomePage() {
               <div className="px-2 md:px-3 pb-2 pt-4">
                 <Link
                   href="/services#sea-freight"
-                  className="group inline-flex items-center gap-2.5 rounded-full bg-[#0A2463] pl-5 pr-1.5 py-1.5 text-sm font-semibold text-white hover:bg-[#061538] transition-all"
+                  className="group inline-flex items-center gap-2.5 rounded-full bg-[#0A2463] pl-5 pr-1.5 py-1.5 text-sm font-semibold text-white hover:bg-[#061538] transition-colors"
                 >
                   <span>Sea freight details</span>
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
@@ -252,12 +249,9 @@ export default async function HomePage() {
       <section className="bg-[#EEF2F8]/80 border-y border-[#0A2463]/8 py-14 md:py-16 px-4 md:px-6">
         <div className="mx-auto max-w-[1280px]">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="hms-eyebrow">The Route</span>
-              <h2 className="mt-3 font-display text-2xl md:text-3xl text-[#0A2463]">
-                From your door in the UK to Ghana in five clear stages
-              </h2>
-            </div>
+            <h2 className="font-display text-2xl md:text-3xl text-[#0A2463]">
+              From your door in the UK to Ghana in five clear stages
+            </h2>
             <Link
               href="/how-it-works"
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0A2463] hover:underline"
@@ -292,8 +286,7 @@ export default async function HomePage() {
               />
             </div>
             <div className="lg:col-span-5 p-8 md:p-10">
-              <span className="hms-eyebrow">UK Intake Care</span>
-              <h2 className="mt-4 font-display text-3xl text-[#0A2463]">
+              <h2 className="font-display text-3xl text-[#0A2463]">
                 Every parcel checked, weighed, and photographed
               </h2>
               <p className="mt-3 text-sm md:text-base text-[#56627A] leading-relaxed">
@@ -373,8 +366,7 @@ export default async function HomePage() {
       {/* 7. FAQ Teaser + Midnight Double-Bezel CTA */}
       <section className="mx-auto max-w-[1280px] px-4 md:px-6 pb-16 grid gap-8 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7">
-          <span className="hms-eyebrow">Support</span>
-          <h2 className="mt-4 font-display text-3xl text-[#0A2463]">Common questions</h2>
+          <h2 className="font-display text-3xl text-[#0A2463]">Common questions</h2>
           <div className="mt-6 space-y-3">
             {faqs.slice(0, 3).map((faq) => (
               <details
@@ -410,7 +402,7 @@ export default async function HomePage() {
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 href="/quote"
-                className="group inline-flex items-center gap-2.5 rounded-full bg-[#B3141F] pl-5 pr-1.5 py-1.5 text-sm font-semibold text-white hover:bg-[#8E0E17] transition-all"
+                className="group inline-flex items-center gap-2.5 rounded-full bg-[#B3141F] pl-5 pr-1.5 py-1.5 text-sm font-semibold text-white hover:bg-[#8E0E17] transition-colors"
               >
                 <span>Get a quote</span>
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">

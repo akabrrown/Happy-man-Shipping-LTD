@@ -113,7 +113,7 @@ export function QuotePortalActions({
       </div>
 
       {showDeclineBox ? (
-        <form onSubmit={handleDecline} className="flex flex-wrap items-center gap-2 pt-1">
+        <form noValidate onSubmit={handleDecline} className="flex flex-wrap items-center gap-2 pt-1">
           <div className="flex-1 min-w-[200px]">
             <TextInput
               placeholder="Optional note (e.g. timing or weight changed)"

@@ -2,10 +2,16 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
-import { PasswordSchema, SavedAddressSchema, UpdateCustomerProfileSchema } from "@hms/types";
-import { AlertPanel, Button, FieldLabel, TextInput } from "@hms/ui";
+import {
+  PasswordSchema,
+  SavedAddressSchema,
+  UpdateCustomerProfileSchema,
+  inferCustomerRegion,
+  type CustomerRegion,
+} from "@hms/types";
+import { AlertPanel, Button, FieldLabel, SelectInput, TextInput } from "@hms/ui";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
 
 interface SavedAddressItem {
@@ -14,8 +20,11 @@ interface SavedAddressItem {
   line1: string;
   line2: string | null;
   city: string;
+  region?: string | null;
   postcode: string | null;
   country: string;
+  landmark?: string | null;
+  digital_address?: string | null;
 }
 
 interface DataRequestItem {
@@ -27,11 +36,16 @@ interface DataRequestItem {
 }
 
 function AccountSettingsInner() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const isRecoveryMode = searchParams.get("mode") === "recovery";
 
   const [loading, setLoading] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | null>(null);
+
+  // Portal region preference (GB = UK Sender, GH = Ghana Receiver & Shopper)
+  const [portalRegion, setPortalRegion] = React.useState<CustomerRegion>("GB");
+  const [savingRegion, setSavingRegion] = React.useState(false);
 
   // Profile state
   const [fullName, setFullName] = React.useState("");
@@ -45,15 +59,19 @@ function AccountSettingsInner() {
     text: string;
   } | null>(null);
 
-  // Saved UK pickup addresses
+  // Saved UK & Ghana addresses
   const [addresses, setAddresses] = React.useState<SavedAddressItem[]>([]);
   const [showAddressForm, setShowAddressForm] = React.useState(false);
   const [addrForm, setAddrForm] = React.useState({
+    country: "GB" as CustomerRegion,
     label: "Home pickup",
     line1: "",
     line2: "",
     city: "",
+    region: "",
     postcode: "",
+    digitalAddress: "",
+    landmark: "",
   });
   const [addrErrors, setAddrErrors] = React.useState<Record<string, string | undefined>>({});
   const [savingAddr, setSavingAddr] = React.useState(false);
@@ -114,11 +132,30 @@ function AccountSettingsInner() {
 
         if (profRes.ok) {
           const profData = await profRes.json();
+          const loadedPhone = profData.customer?.phone ?? "";
           setFullName(profData.customer?.fullName ?? "");
           setEmail(profData.customer?.email ?? "");
-          setPhone(profData.customer?.phone ?? "");
+          setPhone(loadedPhone);
           setCompanyName(profData.customer?.companyName ?? "");
           setAddresses(profData.addresses ?? []);
+
+          try {
+            const sb = createBrowserSupabase();
+            const { data: sessionData } = await sb.auth.getSession();
+            const explicit =
+              typeof sessionData.session?.user?.user_metadata?.preferred_region === "string"
+                ? sessionData.session.user.user_metadata.preferred_region
+                : null;
+            const resolved = inferCustomerRegion(loadedPhone, explicit);
+            setPortalRegion(resolved);
+            setAddrForm((prev) => ({
+              ...prev,
+              country: resolved,
+              label: resolved === "GH" ? "Ghana delivery" : "UK pickup",
+            }));
+          } catch {
+            setPortalRegion(inferCustomerRegion(loadedPhone));
+          }
         } else {
           setLoadError("Could not load your profile settings.");
         }
@@ -195,9 +232,43 @@ function AccountSettingsInner() {
     }
   }
 
+  async function handleRegionSwitch(nextRegion: CustomerRegion) {
+    if (nextRegion === portalRegion || savingRegion) return;
+    setSavingRegion(true);
+    setProfileNotice(null);
+    try {
+      const supabase = createBrowserSupabase();
+      const { error } = await supabase.auth.updateUser({
+        data: { preferred_region: nextRegion },
+      });
+      setSavingRegion(false);
+      if (error) {
+        setProfileNotice({ tone: "problem", text: error.message });
+        return;
+      }
+      setPortalRegion(nextRegion);
+      setAddrForm((f) => ({
+        ...f,
+        country: nextRegion,
+        label: nextRegion === "GH" ? "Ghana delivery" : "UK pickup",
+      }));
+      setProfileNotice({
+        tone: "good",
+        text:
+          nextRegion === "GH"
+            ? "Switched to Ghana Receiver & Shopper view (Nsawam branch, GHS/MoMo payments & incoming parcels first)."
+            : "Switched to UK Sender view (LU7 9HL warehouse, GBP/Stripe payments & outbound bookings first).",
+      });
+      router.refresh();
+    } catch {
+      setSavingRegion(false);
+      setProfileNotice({ tone: "problem", text: "Unable to switch portal region right now." });
+    }
+  }
+
   async function handleAddAddress(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = SavedAddressSchema.safeParse({ ...addrForm, country: "GB" });
+    const parsed = SavedAddressSchema.safeParse(addrForm);
     if (!parsed.success) {
       const flat = parsed.error.flatten().fieldErrors as Record<string, string[] | undefined>;
       setAddrErrors({
@@ -205,7 +276,10 @@ function AccountSettingsInner() {
         line1: flat.line1?.[0],
         line2: flat.line2?.[0],
         city: flat.city?.[0],
+        region: flat.region?.[0],
         postcode: flat.postcode?.[0],
+        digitalAddress: flat.digitalAddress?.[0],
+        landmark: flat.landmark?.[0],
       });
       return;
     }
@@ -217,7 +291,7 @@ function AccountSettingsInner() {
       const res = await fetch("/api/v1/account/addresses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...addrForm, country: "GB" }),
+        body: JSON.stringify(addrForm),
       });
       const data = await res.json();
       setSavingAddr(false);
@@ -231,14 +305,27 @@ function AccountSettingsInner() {
         }
         setAddrNotice({
           tone: "problem",
-          text: data.error?.message ?? "Check your UK pickup address fields.",
+          text: data.error?.message ?? "Check your address fields.",
         });
         return;
       }
       setAddresses((prev) => [data.address, ...prev]);
-      setAddrForm({ label: "Home pickup", line1: "", line2: "", city: "", postcode: "" });
+      setAddrForm({
+        country: portalRegion,
+        label: portalRegion === "GH" ? "Ghana delivery" : "UK pickup",
+        line1: "",
+        line2: "",
+        city: "",
+        region: "",
+        postcode: "",
+        digitalAddress: "",
+        landmark: "",
+      });
       setShowAddressForm(false);
-      setAddrNotice({ tone: "good", text: "UK pickup address saved." });
+      setAddrNotice({
+        tone: "good",
+        text: addrForm.country === "GH" ? "Ghana delivery address saved." : "UK pickup address saved.",
+      });
     } catch {
       setSavingAddr(false);
       setAddrNotice({ tone: "problem", text: "Network error saving address." });
@@ -398,13 +485,41 @@ function AccountSettingsInner() {
         </AlertPanel>
       ) : null}
 
-      {/* 1. Profile Details */}
+      {/* 1. Profile Details & Portal Region */}
       <form
         noValidate
         onSubmit={handleSaveProfile}
         className="rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4"
       >
-        <h2 className="font-display text-xl text-[#0A2463]">Personal &amp; sender profile</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl text-[#0A2463]">Personal &amp; sender profile</h2>
+          <div className="inline-flex rounded-full border border-[#D8DCE6] bg-[#FAF7F0] p-1">
+            <button
+              type="button"
+              disabled={savingRegion}
+              onClick={() => void handleRegionSwitch("GB")}
+              className={`min-h-[34px] rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                portalRegion === "GB"
+                  ? "bg-[#0A2463] text-white"
+                  : "text-[#56627A] hover:text-[#0A2463]"
+              }`}
+            >
+              UK (+44)
+            </button>
+            <button
+              type="button"
+              disabled={savingRegion}
+              onClick={() => void handleRegionSwitch("GH")}
+              className={`min-h-[34px] rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                portalRegion === "GH"
+                  ? "bg-[#0A2463] text-white"
+                  : "text-[#56627A] hover:text-[#0A2463]"
+              }`}
+            >
+              Ghana (+233)
+            </button>
+          </div>
+        </div>
 
         {profileNotice ? (
           <AlertPanel
@@ -469,19 +584,19 @@ function AccountSettingsInner() {
         </Button>
       </form>
 
-      {/* 2. Saved UK Pickup Addresses */}
+      {/* 2. Saved UK & Ghana Addresses */}
       <div className="rounded-[12px] border border-[#D8DCE6] bg-white p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-xl text-[#0A2463]">Saved UK pickup addresses</h2>
+            <h2 className="font-display text-xl text-[#0A2463]">Saved UK &amp; Ghana addresses</h2>
             <p className="text-xs text-[#56627A]">
-              Used to pre-fill home collection bookings across England, Scotland, and Wales.
+              Save UK pickup addresses for collections or your own Ghana delivery addresses with GhanaPostGPS.
             </p>
           </div>
           {!showAddressForm ? (
             <Button type="button" variant="outline" onClick={() => setShowAddressForm(true)}>
               <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-              Add UK address
+              Add address
             </Button>
           ) : null}
         </div>
@@ -503,6 +618,26 @@ function AccountSettingsInner() {
           >
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
+                <FieldLabel htmlFor="addr-country" required>
+                  Country
+                </FieldLabel>
+                <SelectInput
+                  id="addr-country"
+                  value={addrForm.country}
+                  onChange={(e) => {
+                    const nextCountry = e.target.value as CustomerRegion;
+                    setAddrForm((f) => ({
+                      ...f,
+                      country: nextCountry,
+                      label: nextCountry === "GH" ? "Ghana delivery" : "UK pickup",
+                    }));
+                  }}
+                >
+                  <option value="GB">United Kingdom (Pickup)</option>
+                  <option value="GH">Ghana (Delivery)</option>
+                </SelectInput>
+              </div>
+              <div>
                 <FieldLabel htmlFor="addr-label">Label</FieldLabel>
                 <TextInput
                   id="addr-label"
@@ -514,25 +649,9 @@ function AccountSettingsInner() {
                   }}
                 />
               </div>
-              <div>
-                <FieldLabel htmlFor="addr-postcode" required>
-                  UK postcode
-                </FieldLabel>
-                <TextInput
-                  id="addr-postcode"
-                  placeholder="e.g. LU7 9HL"
-                  value={addrForm.postcode}
-                  error={addrErrors.postcode}
-                  onChange={(e) => {
-                    setAddrForm((f) => ({ ...f, postcode: e.target.value }));
-                    if (addrErrors.postcode) setAddrErrors((p) => ({ ...p, postcode: undefined }));
-                  }}
-                  required
-                />
-              </div>
               <div className="sm:col-span-2">
                 <FieldLabel htmlFor="addr-line1" required>
-                  Address line 1
+                  {addrForm.country === "GH" ? "House / Street description" : "Address line 1"}
                 </FieldLabel>
                 <TextInput
                   id="addr-line1"
@@ -546,20 +665,12 @@ function AccountSettingsInner() {
                 />
               </div>
               <div>
-                <FieldLabel htmlFor="addr-line2">Address line 2</FieldLabel>
-                <TextInput
-                  id="addr-line2"
-                  value={addrForm.line2}
-                  error={addrErrors.line2}
-                  onChange={(e) => setAddrForm((f) => ({ ...f, line2: e.target.value }))}
-                />
-              </div>
-              <div>
                 <FieldLabel htmlFor="addr-city" required>
                   Town / City
                 </FieldLabel>
                 <TextInput
                   id="addr-city"
+                  placeholder={addrForm.country === "GH" ? "e.g. Accra, Kumasi, Tema" : "e.g. Luton, London"}
                   value={addrForm.city}
                   error={addrErrors.city}
                   onChange={(e) => {
@@ -569,6 +680,47 @@ function AccountSettingsInner() {
                   required
                 />
               </div>
+              {addrForm.country === "GB" ? (
+                <div>
+                  <FieldLabel htmlFor="addr-postcode" required>
+                    UK postcode
+                  </FieldLabel>
+                  <TextInput
+                    id="addr-postcode"
+                    placeholder="e.g. LU7 9HL"
+                    value={addrForm.postcode}
+                    error={addrErrors.postcode}
+                    onChange={(e) => {
+                      setAddrForm((f) => ({ ...f, postcode: e.target.value }));
+                      if (addrErrors.postcode) setAddrErrors((p) => ({ ...p, postcode: undefined }));
+                    }}
+                    required
+                  />
+                </div>
+              ) : (
+                <div>
+                  <FieldLabel htmlFor="addr-gps">GhanaPostGPS digital address</FieldLabel>
+                  <TextInput
+                    id="addr-gps"
+                    placeholder="e.g. GA-184-9021"
+                    value={addrForm.digitalAddress}
+                    error={addrErrors.digitalAddress}
+                    onChange={(e) => setAddrForm((f) => ({ ...f, digitalAddress: e.target.value }))}
+                  />
+                </div>
+              )}
+              {addrForm.country === "GH" ? (
+                <div className="sm:col-span-2">
+                  <FieldLabel htmlFor="addr-landmark">Nearest landmark (for Ghana riders)</FieldLabel>
+                  <TextInput
+                    id="addr-landmark"
+                    placeholder="e.g. Opposite Shell Filling Station"
+                    value={addrForm.landmark}
+                    error={addrErrors.landmark}
+                    onChange={(e) => setAddrForm((f) => ({ ...f, landmark: e.target.value }))}
+                  />
+                </div>
+              ) : null}
             </div>
             <div className="flex gap-2">
               <Button type="submit" variant="primary" loading={savingAddr}>
@@ -586,7 +738,7 @@ function AccountSettingsInner() {
         ) : null}
 
         {addresses.length === 0 ? (
-          <p className="text-sm text-[#56627A]">No saved UK pickup addresses yet.</p>
+          <p className="text-sm text-[#56627A]">No saved UK or Ghana addresses yet.</p>
         ) : (
           <div className="space-y-2">
             {addresses.map((a) => (
@@ -595,11 +747,17 @@ function AccountSettingsInner() {
                 className="flex items-center justify-between gap-3 rounded-[8px] border border-[#EEF2F8] px-4 py-3 text-sm"
               >
                 <div>
-                  <p className="font-semibold text-[#0A2463]">{a.label ?? "UK Address"}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-semibold text-[#0A2463]">{a.label ?? "Saved Address"}</p>
+                    <span className="rounded-full bg-[#EEF2F8] px-2 py-0.5 font-data text-[10px] font-semibold uppercase text-[#0A2463]">
+                      {a.country === "GH" ? "GH" : "UK"}
+                    </span>
+                  </div>
                   <p className="text-xs text-[#56627A]">
                     {a.line1}
                     {a.line2 ? `, ${a.line2}` : ""}, {a.city}
                     {a.postcode ? ` ${a.postcode}` : ""}
+                    {a.digital_address ? ` · GPS ${a.digital_address}` : ""}
                   </p>
                 </div>
                 <button

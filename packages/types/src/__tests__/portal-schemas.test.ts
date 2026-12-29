@@ -10,6 +10,7 @@ import {
   SignupPhoneSchema,
   UpdateConsentSchema,
   UpdateCustomerProfileSchema,
+  inferCustomerRegion,
   normalizeUkGhPhone,
 } from "../schemas";
 
@@ -151,5 +152,16 @@ describe("customer portal schemas", () => {
     expect(SignupPhoneSchema.safeParse("07414463551").success).toBe(false);
     expect(SignupPhoneSchema.safeParse("+2330556121881").success).toBe(false);
     expect(OptionalSignupPhoneSchema.safeParse("").success).toBe(true);
+  });
+
+  it("infers UK (GB) vs Ghana (GH) portal region from explicit preference or phone code", () => {
+    expect(inferCustomerRegion("+233556121881")).toBe("GH");
+    expect(inferCustomerRegion("+447414463551")).toBe("GB");
+    expect(inferCustomerRegion("0556121881")).toBe("GH");
+    expect(inferCustomerRegion("07414463551")).toBe("GB");
+    expect(inferCustomerRegion(null)).toBe("GB");
+    // Explicit user preference overrides phone country code (e.g. UK diaspora travelling in Ghana)
+    expect(inferCustomerRegion("+447414463551", "GH")).toBe("GH");
+    expect(inferCustomerRegion("+233556121881", "GB")).toBe("GB");
   });
 });

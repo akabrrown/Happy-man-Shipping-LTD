@@ -210,6 +210,25 @@ export default function AccountPayInvoicePage() {
             <AlertPanel tone="good" title="Paid in full">
               This invoice has zero balance remaining. You can print or save a copy using the PDF button above.
             </AlertPanel>
+          ) : invoice.currency === "GHS" ? (
+            <div className="grid gap-3">
+              <Button
+                variant="primary"
+                loading={payingProvider === "paystack"}
+                disabled={offline || payingProvider !== null}
+                onClick={() => startPayment("paystack")}
+              >
+                Pay {formatMoney(invoice.balance_minor, invoice.currency)} via Paystack (MTN MoMo / Telecel / Card)
+              </Button>
+              <Button
+                variant="secondary"
+                loading={payingProvider === "stripe"}
+                disabled={offline || payingProvider !== null}
+                onClick={() => startPayment("stripe")}
+              >
+                Pay via Stripe (International Card / Apple Pay)
+              </Button>
+            </div>
           ) : (
             <div className="grid gap-3">
               <Button
@@ -218,7 +237,7 @@ export default function AccountPayInvoicePage() {
                 disabled={offline || payingProvider !== null}
                 onClick={() => startPayment("stripe")}
               >
-                Pay {formatMoney(invoice.balance_minor, invoice.currency)} via Stripe (Card / Apple Pay)
+                Pay {formatMoney(invoice.balance_minor, invoice.currency)} via Stripe (UK Card / Apple Pay)
               </Button>
               <Button
                 variant="secondary"
@@ -226,7 +245,7 @@ export default function AccountPayInvoicePage() {
                 disabled={offline || payingProvider !== null}
                 onClick={() => startPayment("paystack")}
               >
-                Pay {formatMoney(invoice.balance_minor, invoice.currency)} via Paystack (Mobile Money / Card)
+                Pay via Paystack (Ghana Mobile Money / Card)
               </Button>
             </div>
           )}

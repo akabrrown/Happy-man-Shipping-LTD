@@ -1,4 +1,8 @@
-import { renderNotificationMessage, type NotificationPayload } from "./templates";
+import {
+  buildWhatsAppTemplateRequest,
+  renderNotificationMessage,
+  type NotificationPayload,
+} from "./templates";
 
 export interface SendResult {
   ok: boolean;
@@ -7,7 +11,10 @@ export interface SendResult {
 }
 
 function getEnv(): Record<string, string | undefined> {
-  return (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
+  return (
+    (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process
+      ?.env ?? {}
+  );
 }
 
 export async function sendEmailViaResend(params: {
@@ -22,7 +29,10 @@ export async function sendEmailViaResend(params: {
     return { ok: false, error: "RESEND_API_KEY not configured" };
   }
 
-  const { subject, text } = renderNotificationMessage(params.template, params.payload);
+  const { subject, text } = renderNotificationMessage(params.template, {
+    ...params.payload,
+    baseUrl: params.payload.baseUrl ?? env.NEXT_PUBLIC_WEB_URL,
+  });
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -52,33 +62,37 @@ export async function sendWhatsAppTemplate(params: {
     return { ok: false, error: "WhatsApp Business API credentials not configured" };
   }
 
+  const enrichedPayload: NotificationPayload = {
+    ...params.payload,
+    baseUrl: params.payload.baseUrl ?? env.NEXT_PUBLIC_WEB_URL,
+  };
   const normalizedPhone = params.to.replace(/[^\d]/g, "");
+
+  // Optional sandbox text mode (with 1-tap clickable tracking link preview) when Meta templates are pending review
+  const useTextFallback = env.WHATSAPP_USE_TEXT_FALLBACK === "true";
+  const bodyPayload = useTextFallback
+    ? {
+        messaging_product: "whatsapp",
+        to: normalizedPhone,
+        type: "text",
+        text: {
+          preview_url: true,
+          body: renderNotificationMessage(params.template, enrichedPayload).text,
+        },
+      }
+    : buildWhatsAppTemplateRequest({
+        to: params.to,
+        template: params.template,
+        payload: enrichedPayload,
+      });
+
   const res = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      messaging_product: "whatsapp",
-      to: normalizedPhone,
-      type: "template",
-      template: {
-        name: params.template,
-        language: { code: "en_GB" },
-        components: [
-          {
-            type: "body",
-            parameters: [
-              {
-                type: "text",
-                text: params.payload.trackingNo ?? params.payload.quoteRef ?? "HMS",
-              },
-            ],
-          },
-        ],
-      },
-    }),
+    body: JSON.stringify(bodyPayload),
   });
 
   if (!res.ok) {
@@ -104,7 +118,10 @@ export async function sendSmsAdapter(params: {
     };
   }
   // Provider-specific HTTP dispatch is wired here once UK/Ghana SMS vendor is confirmed.
-  const { text } = renderNotificationMessage(params.template, params.payload);
+  const { text } = renderNotificationMessage(params.template, {
+    ...params.payload,
+    baseUrl: params.payload.baseUrl ?? env.NEXT_PUBLIC_WEB_URL,
+  });
   void text;
   return { ok: false, error: "SMS vendor endpoint pending client confirmation" };
 }

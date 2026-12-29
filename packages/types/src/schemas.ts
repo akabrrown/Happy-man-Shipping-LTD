@@ -199,6 +199,31 @@ export const OptionalSignupPhoneSchema = z
   .optional()
   .transform((v) => (v && v.length > 0 ? v : undefined));
 
+export type CustomerRegion = "GB" | "GH";
+
+/**
+ * Determines whether a customer's default portal experience is UK (GB) or Ghana (GH).
+ * An explicit user preference always wins so diaspora customers travelling between
+ * the UK and Ghana can switch freely without losing access to any feature.
+ */
+export function inferCustomerRegion(
+  phone?: string | null,
+  explicitRegion?: string | null
+): CustomerRegion {
+  if (explicitRegion === "GH" || explicitRegion === "GB") {
+    return explicitRegion;
+  }
+  const cleaned = (phone ?? "").trim().replace(/[\s()-]/g, "");
+  if (
+    cleaned.startsWith("+233") ||
+    cleaned.startsWith("233") ||
+    /^0[25]\d{8}$/.test(cleaned)
+  ) {
+    return "GH";
+  }
+  return "GB";
+}
+
 export const UpdateCustomerProfileSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your full name").max(120),
   phone: OptionalPhoneSchema,

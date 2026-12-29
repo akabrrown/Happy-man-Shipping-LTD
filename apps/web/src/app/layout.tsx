@@ -8,6 +8,7 @@ import { WhatsAppFloat } from "@/components/WhatsAppFloat";
 import { CookieBanner } from "@/components/CookieBanner";
 import { ScrollProgressBar } from "@/components/Motion";
 import { MobileSplashIntro } from "@/components/MobileSplashIntro";
+import { PwaRegistrar } from "@/components/PwaRegistrar";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -24,6 +25,11 @@ export const metadata: Metadata = {
   description:
     "Reliable UK-to-Ghana sea freight, air freight, UK home collection, and nationwide door-to-door delivery in Ghana. Request a custom quote or track your shipment.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_WEB_URL ?? "https://happymenshipping.co.uk"),
+  appleWebApp: {
+    capable: true,
+    title: "Happy Men",
+    statusBarStyle: "black-translucent",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -39,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to main content
         </a>
+        <PwaRegistrar />
         <MobileSplashIntro />
         <ScrollProgressBar />
         <SiteHeader />

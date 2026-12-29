@@ -5,6 +5,7 @@ import Link from "next/link";
 import { MapPin, Phone, RefreshCw } from "lucide-react";
 import { flushRiderQueue, listQueuedActions } from "@/lib/offline-queue";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
+import { RiderInstallButton } from "@/components/RiderPwaControls";
 
 interface DeliveryCard {
   id: string;
@@ -27,19 +28,31 @@ export default function RiderTodayPage() {
   const [items, setItems] = React.useState<DeliveryCard[]>([]);
   const [queuedCount, setQueuedCount] = React.useState(0);
   const [syncing, setSyncing] = React.useState(false);
+  const [loadError, setLoadError] = React.useState<string | null>(null);
 
   const loadData = React.useCallback(async () => {
     const q = await listQueuedActions().catch(() => []);
     setQueuedCount(q.length);
 
-    const supabase = createBrowserSupabase();
-    const { data } = await supabase
-      .from("delivery_assignments")
-      .select(
-        "id, status, shipment:shipments(id, tracking_no, recipient:recipients(full_name, phone, address_line, city, landmark))"
-      )
-      .order("sequence", { ascending: true });
-    if (data) setItems(data as unknown as DeliveryCard[]);
+    try {
+      setLoadError(null);
+      const supabase = createBrowserSupabase();
+      const { data, error } = await supabase
+        .from("delivery_assignments")
+        .select(
+          "id, status, shipment:shipments(id, tracking_no, recipient:recipients(full_name, phone, address_line, city, landmark))"
+        )
+        .order("sequence", { ascending: true });
+      if (error) {
+        setLoadError(error.message);
+        return;
+      }
+      if (data) setItems(data as unknown as DeliveryCard[]);
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : "Unable to load deliveries right now."
+      );
+    }
   }, []);
 
   React.useEffect(() => {
@@ -71,15 +84,18 @@ export default function RiderTodayPage() {
             {queuedCount > 0 ? `${queuedCount} saved on phone (waiting to sync)` : "All synced"}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={manualSync}
-          aria-label="Sync offline queue"
-          className="flex h-12 items-center gap-1.5 rounded-[6px] bg-[#0A2463] px-3 text-sm font-semibold"
-        >
-          <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
-          <span>Sync</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <RiderInstallButton />
+          <button
+            type="button"
+            onClick={manualSync}
+            aria-label="Sync offline queue"
+            className="flex h-12 items-center gap-1.5 rounded-[6px] bg-[#0A2463] px-3 text-sm font-semibold"
+          >
+            <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
+            <span>Sync</span>
+          </button>
+        </div>
       </header>
 
       <div className="grid grid-cols-2 bg-white border-b border-[#D8DCE6]">
@@ -104,6 +120,14 @@ export default function RiderTodayPage() {
       </div>
 
       <main className="flex-1 p-4 space-y-3">
+        {loadError ? (
+          <div
+            role="alert"
+            className="rounded-[8px] border border-[#B3141F] bg-white p-4 text-sm text-[#B3141F]"
+          >
+            {loadError}
+          </div>
+        ) : null}
         {visible.length === 0 ? (
           <div className="rounded-[8px] border border-[#D8DCE6] bg-white p-6 text-center text-sm text-[#56627A]">
             No deliveries in this list.

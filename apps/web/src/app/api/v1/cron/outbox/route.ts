@@ -1,20 +1,37 @@
-import { createServerSupabase } from "@/lib/supabase-server";
+import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { sendEmailViaResend, sendSmsAdapter, sendWhatsAppTemplate } from "@hms/notifications";
+
+function getOutboxServiceClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !serviceKey) return null;
+  return createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
 
 export async function POST(req: Request) {
   const auth = req.headers.get("authorization");
   const expected = process.env.CRON_SECRET;
-  if (expected && auth !== `Bearer ${expected}`) {
+  if (!expected || auth !== `Bearer ${expected}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const supabase = await createServerSupabase();
+  const supabase = getOutboxServiceClient();
+  if (!supabase) {
+    return NextResponse.json(
+      { error: "Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY" },
+      { status: 503 }
+    );
+  }
+
   const { data: rows, error } = await supabase.rpc("claim_outbox", { p_limit: 50 });
   if (error || !rows) {
     return NextResponse.json({ processed: 0, error: error?.message });
   }
 
+  const baseUrl = process.env.NEXT_PUBLIC_WEB_URL ?? "https://happymenshipping.co.uk";
   let sent = 0;
   let failed = 0;
 
@@ -33,6 +50,9 @@ export async function POST(req: Request) {
     const payload = {
       trackingNo: row.payload.tracking_no,
       status: row.payload.status,
+      reason: row.payload.reason,
+      estimatedArrival: row.payload.estimated_arrival,
+      baseUrl,
     };
 
     const res =
@@ -65,3 +85,5 @@ export async function POST(req: Request) {
 
   return NextResponse.json({ processed: rows.length, sent, failed });
 }
+
+export const GET = POST;

@@ -61,14 +61,19 @@ export interface AdminDashboardData {
     collectedGhsMinor: number;
     outstandingGbpMinor: number;
     outstandingGhsMinor: number;
+    riderAssigned: number;
+    riderOut: number;
+    riderDelivered: number;
+    riderFailed: number;
   };
   paymentMix: MethodBreakdownItem[];
 }
 
-type DashboardView = "executive" | "uk_warehouse" | "gh_warehouse" | "finance" | "support";
+type DashboardView = "executive" | "uk_warehouse" | "gh_warehouse" | "rider" | "finance" | "support";
 
 function defaultViewForRoles(roles: AppRole[]): DashboardView {
   if (roles.includes("super_admin") || roles.includes("ops_manager")) return "executive";
+  if (roles.includes("rider")) return "rider";
   if (roles.includes("finance")) return "finance";
   if (roles.includes("uk_warehouse")) return "uk_warehouse";
   if (roles.includes("gh_warehouse")) return "gh_warehouse";
@@ -81,6 +86,7 @@ function allowedViewsForRoles(roles: AppRole[]): Array<{ id: DashboardView; labe
       { id: "executive", label: "Executive" },
       { id: "uk_warehouse", label: "UK Warehouse" },
       { id: "gh_warehouse", label: "Ghana Ops" },
+      { id: "rider", label: "Rider Delivery" },
       { id: "finance", label: "Finance" },
       { id: "support", label: "Support" },
     ];
@@ -88,6 +94,7 @@ function allowedViewsForRoles(roles: AppRole[]): Array<{ id: DashboardView; labe
   const list: Array<{ id: DashboardView; label: string }> = [];
   if (roles.includes("uk_warehouse")) list.push({ id: "uk_warehouse", label: "UK Warehouse" });
   if (roles.includes("gh_warehouse")) list.push({ id: "gh_warehouse", label: "Ghana Ops" });
+  if (roles.includes("rider")) list.push({ id: "rider", label: "My Deliveries" });
   if (roles.includes("finance")) list.push({ id: "finance", label: "Finance" });
   if (roles.includes("support")) list.push({ id: "support", label: "Support" });
   return list.length > 0 ? list : [{ id: "support", label: "Operations" }];
@@ -236,6 +243,39 @@ export function AdminAnalyticsDashboard({ data }: { data: AdminDashboardData }) 
           sub: `${deliveryRate}% completion rate`,
           href: "/shipments",
           accent: "text-[#1E6B3A]",
+        },
+      ];
+    }
+
+    if (activeView === "rider") {
+      return [
+        {
+          label: "Assigned stops",
+          value: String(t.riderAssigned),
+          sub: "Ready to start route",
+          href: "/my-deliveries",
+          accent: "text-[#0A2463]",
+        },
+        {
+          label: "Out for delivery",
+          value: String(t.riderOut),
+          sub: "Currently in transit",
+          href: "/my-deliveries",
+          accent: t.riderOut > 0 ? "text-[#956400]" : "text-[#0A2463]",
+        },
+        {
+          label: "Completed deliveries",
+          value: String(t.riderDelivered),
+          sub: "POD recorded",
+          href: "/my-deliveries",
+          accent: "text-[#1E6B3A]",
+        },
+        {
+          label: "Failed attempts",
+          value: String(t.riderFailed),
+          sub: "Needs reschedule or hold",
+          href: "/my-deliveries",
+          accent: t.riderFailed > 0 ? "text-[#B3141F]" : "text-[#1E6B3A]",
         },
       ];
     }

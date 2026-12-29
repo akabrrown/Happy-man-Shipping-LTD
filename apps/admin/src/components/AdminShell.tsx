@@ -14,6 +14,7 @@ import {
   Home,
   LogOut,
   MessageSquare,
+  Navigation,
   Package,
   Plus,
   QrCode,
@@ -43,6 +44,7 @@ const ALL_STAFF: AppRole[] = [
   "ops_manager",
   "uk_warehouse",
   "gh_warehouse",
+  "rider",
   "support",
   "finance",
 ];
@@ -52,6 +54,12 @@ const NAV_GROUPS: NavGroup[] = [
     title: "Operations",
     items: [
       { href: "/", label: "Home", icon: Home, roles: ALL_STAFF },
+      {
+        href: "/my-deliveries",
+        label: "My Deliveries",
+        icon: Navigation,
+        roles: ["rider", "gh_warehouse", "ops_manager", "super_admin"],
+      },
       {
         href: "/scan",
         label: "Scan & Intake",
@@ -226,6 +234,7 @@ export function AdminShell({
   const canIntake = roles.some((r) =>
     ["super_admin", "ops_manager", "uk_warehouse", "support"].includes(r)
   );
+  const isRiderOnly = roles.length > 0 && roles.every((r) => r === "rider");
 
   const initials = React.useMemo(() => {
     const parts = staffName.trim().split(/\s+/).filter(Boolean);
@@ -241,14 +250,17 @@ export function AdminShell({
       {/* Desktop Quiet Editorial Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r border-[#E4E7EE] bg-white shrink-0">
         <div className="border-b border-[#EEF1F6] px-5 py-4">
-          <Link href="/" className="hms-logo-surface inline-flex items-center">
+          <Link
+            href="/"
+            className="hms-logo-surface inline-flex items-center overflow-hidden rounded-lg bg-white px-2 py-1"
+          >
             <img
               src="/logo.webp"
               alt="Happy Men Shipping Ltd."
               width={560}
               height={280}
               decoding="async"
-              className="h-9 w-auto object-contain"
+              className="block h-8 w-auto object-contain"
             />
           </Link>
         </div>
@@ -380,57 +392,97 @@ export function AdminShell({
       </div>
 
       {/* Mobile Staff Bottom Bar */}
-      <nav
-        aria-label="Mobile staff navigation"
-        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-[#E4E7EE] bg-white/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] lg:hidden"
-      >
-        <Link
-          href="/shipments"
-          aria-current={isNavActive("/shipments") ? "page" : undefined}
-          className={`flex flex-col items-center justify-center py-2 text-[11px] transition-colors ${
-            isNavActive("/shipments") ? "font-semibold text-[#0A2463]" : "font-medium text-[#64748B]"
-          }`}
+      {isRiderOnly ? (
+        <nav
+          aria-label="Mobile rider navigation"
+          className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-3 border-t border-[#E4E7EE] bg-white/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] lg:hidden"
         >
-          <Package className="h-5 w-5" aria-hidden="true" />
-          <span>Shipments</span>
-        </Link>
-        <Link
-          href="/quotes"
-          aria-current={isNavActive("/quotes") ? "page" : undefined}
-          className={`flex flex-col items-center justify-center py-2 text-[11px] transition-colors ${
-            isNavActive("/quotes") ? "font-semibold text-[#0A2463]" : "font-medium text-[#64748B]"
-          }`}
+          <Link
+            href="/"
+            aria-current={isNavActive("/") ? "page" : undefined}
+            className={`flex flex-col items-center justify-center py-2.5 text-[11px] transition-colors ${
+              isNavActive("/") ? "font-semibold text-[#0A2463]" : "font-medium text-[#64748B]"
+            }`}
+          >
+            <Home className="h-5 w-5" aria-hidden="true" />
+            <span>Home</span>
+          </Link>
+          <Link
+            href="/my-deliveries"
+            aria-current={isNavActive("/my-deliveries") ? "page" : undefined}
+            className={`flex flex-col items-center justify-center py-2.5 text-[11px] transition-colors ${
+              isNavActive("/my-deliveries")
+                ? "font-semibold text-[#B3141F]"
+                : "font-medium text-[#64748B]"
+            }`}
+          >
+            <Navigation className="h-5 w-5" aria-hidden="true" />
+            <span>My Deliveries</span>
+          </Link>
+          <Link
+            href="/shipments"
+            aria-current={isNavActive("/shipments") ? "page" : undefined}
+            className={`flex flex-col items-center justify-center py-2.5 text-[11px] transition-colors ${
+              isNavActive("/shipments") ? "font-semibold text-[#0A2463]" : "font-medium text-[#64748B]"
+            }`}
+          >
+            <Package className="h-5 w-5" aria-hidden="true" />
+            <span>Shipments</span>
+          </Link>
+        </nav>
+      ) : (
+        <nav
+          aria-label="Mobile staff navigation"
+          className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-[#E4E7EE] bg-white/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] lg:hidden"
         >
-          <FileText className="h-5 w-5" aria-hidden="true" />
-          <span>Quotes</span>
-        </Link>
-        <Link href="/scan" className="flex flex-col items-center justify-center -mt-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#B3141F] text-white shadow-sm">
-            <QrCode className="h-6 w-6" aria-hidden="true" />
-          </span>
-          <span className="text-[11px] font-semibold text-[#B3141F] mt-0.5">Scan</span>
-        </Link>
-        <Link
-          href="/dispatch"
-          aria-current={isNavActive("/dispatch") ? "page" : undefined}
-          className={`flex flex-col items-center justify-center py-2 text-[11px] transition-colors ${
-            isNavActive("/dispatch") ? "font-semibold text-[#0A2463]" : "font-medium text-[#64748B]"
-          }`}
-        >
-          <Truck className="h-5 w-5" aria-hidden="true" />
-          <span>Dispatch</span>
-        </Link>
-        <Link
-          href="/"
-          aria-current={isNavActive("/") ? "page" : undefined}
-          className={`flex flex-col items-center justify-center py-2 text-[11px] transition-colors ${
-            isNavActive("/") ? "font-semibold text-[#0A2463]" : "font-medium text-[#64748B]"
-          }`}
-        >
-          <Home className="h-5 w-5" aria-hidden="true" />
-          <span>Home</span>
-        </Link>
-      </nav>
+          <Link
+            href="/shipments"
+            aria-current={isNavActive("/shipments") ? "page" : undefined}
+            className={`flex flex-col items-center justify-center py-2 text-[11px] transition-colors ${
+              isNavActive("/shipments") ? "font-semibold text-[#0A2463]" : "font-medium text-[#64748B]"
+            }`}
+          >
+            <Package className="h-5 w-5" aria-hidden="true" />
+            <span>Shipments</span>
+          </Link>
+          <Link
+            href="/quotes"
+            aria-current={isNavActive("/quotes") ? "page" : undefined}
+            className={`flex flex-col items-center justify-center py-2 text-[11px] transition-colors ${
+              isNavActive("/quotes") ? "font-semibold text-[#0A2463]" : "font-medium text-[#64748B]"
+            }`}
+          >
+            <FileText className="h-5 w-5" aria-hidden="true" />
+            <span>Quotes</span>
+          </Link>
+          <Link href="/scan" className="flex flex-col items-center justify-center -mt-3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#B3141F] text-white shadow-sm">
+              <QrCode className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span className="text-[11px] font-semibold text-[#B3141F] mt-0.5">Scan</span>
+          </Link>
+          <Link
+            href="/dispatch"
+            aria-current={isNavActive("/dispatch") ? "page" : undefined}
+            className={`flex flex-col items-center justify-center py-2 text-[11px] transition-colors ${
+              isNavActive("/dispatch") ? "font-semibold text-[#0A2463]" : "font-medium text-[#64748B]"
+            }`}
+          >
+            <Truck className="h-5 w-5" aria-hidden="true" />
+            <span>Dispatch</span>
+          </Link>
+          <Link
+            href="/"
+            aria-current={isNavActive("/") ? "page" : undefined}
+            className={`flex flex-col items-center justify-center py-2 text-[11px] transition-colors ${
+              isNavActive("/") ? "font-semibold text-[#0A2463]" : "font-medium text-[#64748B]"
+            }`}
+          >
+            <Home className="h-5 w-5" aria-hidden="true" />
+            <span>Home</span>
+          </Link>
+        </nav>
+      )}
     </div>
   );
 }

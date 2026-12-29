@@ -30,15 +30,38 @@ export async function POST(req: Request) {
   const { shipmentId, driverId, markOutForDelivery } = parsed.data;
 
   if (driverId) {
-    const { error: assignErr } = await supabase.from("delivery_assignments").upsert(
-      {
-        shipment_id: shipmentId,
-        driver_id: driverId,
-        assigned_by: ctx.userId,
-        status: "assigned",
-      },
-      { onConflict: "shipment_id" }
-    );
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const { data: existing } = await supabase
+      .from("delivery_assignments")
+      .select("id")
+      .eq("shipment_id", shipmentId)
+      .in("status", ["assigned", "out", "rescheduled"])
+      .maybeSingle();
+
+    const assignErr = existing
+      ? (
+          await supabase
+            .from("delivery_assignments")
+            .update({
+              rider_id: driverId,
+              assigned_by: ctx.userId,
+              status: markOutForDelivery ? "out" : "assigned",
+              planned_for: todayIso,
+              started_at: markOutForDelivery ? new Date().toISOString() : null,
+            })
+            .eq("id", existing.id)
+        ).error
+      : (
+          await supabase.from("delivery_assignments").insert({
+            shipment_id: shipmentId,
+            rider_id: driverId,
+            assigned_by: ctx.userId,
+            status: markOutForDelivery ? "out" : "assigned",
+            planned_for: todayIso,
+            started_at: markOutForDelivery ? new Date().toISOString() : null,
+          })
+        ).error;
+
     if (assignErr) {
       return NextResponse.json({ error: { message: assignErr.message } }, { status: 400 });
     }

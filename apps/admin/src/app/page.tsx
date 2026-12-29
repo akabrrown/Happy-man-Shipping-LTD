@@ -33,6 +33,7 @@ export default async function AdminHomePage() {
     { count: failedNotifications },
     { count: pendingSpn },
     { count: pendingRefunds },
+    { data: deliveryRows },
   ] = await Promise.all([
     supabase
       .from("shipments")
@@ -59,6 +60,10 @@ export default async function AdminHomePage() {
       .eq("mode", "sea")
       .is("spn_code", null),
     supabase.from("refunds").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    supabase
+      .from("delivery_assignments")
+      .select("status, rider_id")
+      .limit(500),
   ]);
 
   const shipRows = shipments ?? [];
@@ -183,6 +188,23 @@ export default async function AdminHomePage() {
     }
   }
 
+  const isRiderOnly =
+    ctx.roles.includes("rider") &&
+    !ctx.roles.some((r) => ["super_admin", "ops_manager", "gh_warehouse"].includes(r));
+  const scopedDeliveries = (deliveryRows ?? []).filter((d: any) =>
+    isRiderOnly ? d.rider_id === ctx.userId : true
+  );
+  let riderAssigned = 0;
+  let riderOut = 0;
+  let riderDelivered = 0;
+  let riderFailed = 0;
+  for (const d of scopedDeliveries) {
+    if (d.status === "assigned" || d.status === "rescheduled") riderAssigned += 1;
+    else if (d.status === "out") riderOut += 1;
+    else if (d.status === "delivered") riderDelivered += 1;
+    else if (d.status === "failed") riderFailed += 1;
+  }
+
   const totalPayCount = payRows.length;
   const paymentMix: MethodBreakdownItem[] = Array.from(channelCounts.entries())
     .sort((a, b) => b[1] - a[1])
@@ -220,6 +242,10 @@ export default async function AdminHomePage() {
             collectedGhsMinor,
             outstandingGbpMinor,
             outstandingGhsMinor,
+            riderAssigned,
+            riderOut,
+            riderDelivered,
+            riderFailed,
           },
           paymentMix,
         }}
